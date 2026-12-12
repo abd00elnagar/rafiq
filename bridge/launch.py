@@ -10,6 +10,7 @@ What it does, in order:
   5. waits for the public HTTPS URL, runs a self-test through it (health, auth, chat, tts, stt)
   6. prints the connection card (URL, key, ESP32 lines, test page) and saves it to bridge/CONNECTION.txt
 
+Local test:       --talk [--lang en]   (this PC's mic and speaker, no public link)
 Other commands:   --stop   stop everything        --status   show what is running      --no-test   skip the self-test
 """
 import argparse
@@ -85,7 +86,7 @@ def run_quiet(cmd, **kw):
 def ensure_packages():
     need = {"fastapi": "fastapi", "uvicorn": "uvicorn", "multipart": "python-multipart", "dotenv": "python-dotenv",
             "httpx": "httpx", "faster_whisper": "faster-whisper", "edge_tts": "edge-tts", "numpy": "numpy",
-            "requests": "requests", "piper": "piper-tts", "gradio_client": "gradio_client"}
+            "requests": "requests", "sounddevice": "sounddevice", "piper": "piper-tts", "gradio_client": "gradio_client"}
     missing = []
     for mod, pkg in need.items():
         try:
@@ -269,13 +270,52 @@ def card(host, key, topic, results):
 """
 
 
+# ---------------------------------------------------------------- local talk mode
+def talk(lang):
+    """Test with this PC's microphone and speaker: local server only, no tunnel, nothing published."""
+    say("=== Rafiq talk mode (this PC only, no public link) ===")
+    ensure_packages(); ensure_ffmpeg(); ensure_env()
+    server = None
+    if api_up():
+        say("  using the server that is already running")
+    else:
+        say("  starting the local server (loading the speech model) ...")
+        log = HERE / "run_bridge.log"
+        with open(log, "w", encoding="utf-8") as out:
+            server = subprocess.Popen(
+                [sys.executable, "-m", "uvicorn", "server:app", "--host", "127.0.0.1", "--port", str(PORT)],
+                cwd=HERE, env=dict(os.environ, PYTHONUNBUFFERED="1", PYTHONIOENCODING="utf-8"),
+                stdout=out, stderr=subprocess.STDOUT)
+    try:
+        if server:
+            end = time.time() + 600          # the first run downloads the speech model
+            while not api_up():
+                if server.poll() is not None or time.time() > end:
+                    say(f"  [!] the server did not start. See {log}")
+                    return 1
+                time.sleep(1)
+            say(f"  server ready (its messages go to {log})")
+        return subprocess.run([sys.executable, str(HERE / "mic_test.py"), "--lang", lang,
+                               "--url", f"http://127.0.0.1:{PORT}"]).returncode
+    except KeyboardInterrupt:
+        return 0
+    finally:
+        if server and server.poll() is None:
+            server.terminate()
+            say("Local server stopped.")
+
+
 # ---------------------------------------------------------------- main
 def main():
     ap = argparse.ArgumentParser(description="Start the whole Rafiq Bridge with one command")
     ap.add_argument("--stop", action="store_true", help="stop the API, the tunnel and the supervisor")
     ap.add_argument("--status", action="store_true", help="show whether it is running and the last connection card")
     ap.add_argument("--no-test", action="store_true", help="skip the self-test")
+    ap.add_argument("--talk", action="store_true", help="test with this PC's mic and speaker (no public link)")
+    ap.add_argument("--lang", default="ar", choices=["ar", "en"], help="language for --talk")
     a = ap.parse_args()
+    if a.talk:
+        return talk(a.lang)
     if a.stop:
         say("Stopping the Rafiq Bridge ...")
         stop_all()

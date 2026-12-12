@@ -15,6 +15,7 @@ The tunnel program is downloaded to `bridge/tools/` on first start.
 | `.\run.bat --stop` or `make stop` | Stop the server and either tunnel |
 | `.\run.bat --status` or `make status` | Is it running, and the last connection card |
 | `make test` | Start without the self-test |
+| `.\run.bat --talk` or `make talk` | Test with this PC's mic and speaker, no public link (`--lang en` or `LANG=en` for English) |
 | `Ctrl+C` | Stop from the window that runs it |
 
 The connection card is saved to `bridge/CONNECTION.txt`. It contains the API key.

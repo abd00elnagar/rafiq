@@ -19,11 +19,16 @@ Send `X-API-Key: <BRIDGE_API_KEY>` on every request. POSTs must send `Content-Le
 Errors: `400` bad input, `401` wrong key, `405` wrong method, `411` no Content-Length, `413` too large,
 `422` invalid fields, `429` rate limit or block, `502` upstream failure, `503` not configured.
 
+## Talk mode (PC mic and speaker)
+
+`.\run.bat --talk` (Arabic) or `.\run.bat --talk --lang en` starts the server on this PC only, with no public
+link, and opens the mic test: Enter records, Enter stops, `q` quits. The server stops when you quit.
+
 ## Test tools (run with `.venv\Scripts\python.exe`)
 
 | Tool | Use |
 |---|---|
-| `bridge/test_requests.py all` | Health, auth, chat, speech and transcription |
+| `bridge/test_requests.py all --audio my.wav` | Health, auth, chat, speech and transcription (give it a recording) |
 | `bridge/mic_test.py` | Talk to the server with your PC microphone |
 | `bridge/test_gui.py` | Window with record and speak buttons |
 | `bridge/client_example.js` | Helper for a web frontend |

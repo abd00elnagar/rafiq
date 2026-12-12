@@ -23,6 +23,14 @@ ESP32  ->  HTTPS tunnel  ->  PC bridge: /transcribe -> /chat -> /tts  ->  ESP32 
    `esp32/rafiq_voice_bridge/rafiq_voice_bridge.ino` and upload. See [docs/HARDWARE.md](docs/HARDWARE.md).
    **Don't commit the sketch with your passwords filled in.**
 
+## Test without the device
+
+```powershell
+.\run.bat --talk --lang en
+```
+
+Talk through your PC's mic and speaker. Enter records, Enter stops, `q` quits.
+
 ## Layout
 
 | Path | What |
