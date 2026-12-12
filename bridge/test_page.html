@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rafiq Bridge tester</title>
+<style>
+  :root { color-scheme: dark; --bg:#0f1216; --card:#181d24; --line:#2a313b; --txt:#e8edf3; --mut:#8b97a6; --acc:#3dd6c6; --bad:#ff6b6b; --ok:#5ad67d; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--txt); font:15px/1.5 system-ui,Segoe UI,Roboto,sans-serif; padding:16px; max-width:760px; margin-inline:auto; }
+  h1 { font-size:20px; margin:4px 0 14px; } h2 { font-size:15px; margin:0 0 10px; color:var(--acc); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  label { display:block; color:var(--mut); font-size:12px; margin:8px 0 3px; }
+  input, select, textarea { width:100%; background:#10141a; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:9px 10px; font:inherit; }
+  textarea { min-height:64px; resize:vertical; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; } .row > * { flex:1 1 140px; }
+  button { background:var(--acc); color:#04201d; border:0; border-radius:8px; padding:10px 14px; font:inherit; font-weight:600; cursor:pointer; }
+  button.sec { background:#252c36; color:var(--txt); } button.rec { background:var(--bad); color:#fff; }
+  button:disabled { opacity:.5; cursor:default; }
+  pre { background:#0b0e12; border:1px solid var(--line); border-radius:8px; padding:10px; margin:10px 0 0; white-space:pre-wrap; word-break:break-word; font:13px/1.45 ui-monospace,Consolas,monospace; max-height:260px; overflow:auto; }
+  .ok { color:var(--ok); } .err { color:var(--bad); } .mut { color:var(--mut); }
+  audio { width:100%; margin-top:8px; }
+</style>
+</head>
+<body>
+<h1>Rafiq Bridge tester</h1>
+
+<div class="card">
+  <h2>Connection</h2>
+  <label>Server (this page's own address)</label>
+  <input id="base" readonly>
+  <label>API key (kept only in this tab, never stored)</label>
+  <input id="key" type="password" placeholder="paste BRIDGE_API_KEY" autocomplete="off">
+  <div class="row" style="margin-top:10px">
+    <button id="bHealth">Health</button>
+    <button id="bAuth" class="sec">Check key is required</button>
+  </div>
+  <pre id="oHealth" class="mut">not tested yet</pre>
+</div>
+
+<div class="card">
+  <h2>Full voice test (mic → text → reply → speech)</h2>
+  <div class="row">
+    <div><label>Language</label><select id="lang"><option value="ar">Arabic (Egyptian)</option><option value="en">English</option></select></div>
+    <div><label>STT model</label><select id="model"><option value="whisper">whisper (fast)</option><option value="whisper-turbo">whisper-turbo (accurate, slow)</option></select></div>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="bRec">● Record</button>
+    <button id="bFile" class="sec">Upload audio file…</button>
+  </div>
+  <input id="file" type="file" accept="audio/*" hidden>
+  <pre id="oVoice" class="mut">press Record, speak, press Stop</pre>
+  <audio id="aVoice" controls hidden></audio>
+</div>
+
+<div class="card">
+  <h2>Chat only</h2>
+  <textarea id="chatText">ازيك عامل ايه النهاردة؟</textarea>
+  <div class="row" style="margin-top:8px"><button id="bChat">Send to LLM</button></div>
+  <pre id="oChat" class="mut"></pre>
+</div>
+
+<div class="card">
+  <h2>Text to speech only</h2>
+  <textarea id="ttsText">أهلا بيك، دا اختبار للصوت</textarea>
+  <div class="row" style="margin-top:8px"><button id="bTts">Speak</button></div>
+  <pre id="oTts" class="mut"></pre>
+  <audio id="aTts" controls hidden></audio>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const base = location.origin;
+$("base").value = base;
+const KEY = () => $("key").value.trim();
+const log = (el, html, cls) => { el.className = cls || ""; el.innerHTML = html; };
+const esc = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+async function call(path, opts = {}, withKey = true) {
+  const t0 = performance.now();
+  const headers = Object.assign({}, opts.headers || {});
+  if (withKey) headers["X-API-Key"] = KEY();
+  const r = await fetch(base + path, Object.assign({}, opts, { headers }));
+  return { r, ms: Math.round(performance.now() - t0) };
+}
+async function errText(r) { try { return JSON.stringify(await r.json()); } catch (e) { return r.statusText; } }
+
+$("bHealth").onclick = async () => {
+  try {
+    const { r, ms } = await call("/health");
+    const j = await r.json();
+    log($("oHealth"), `HTTP ${r.status} in ${ms} ms\n` + esc(JSON.stringify(j, null, 2)) +
+      (j.loaded_models ? "" : "\n(no key or wrong key: only basic status shown)"), r.ok ? "ok" : "err");
+  } catch (e) { log($("oHealth"), "network error: " + esc(e), "err"); }
+};
+
+$("bAuth").onclick = async () => {
+  const { r } = await call("/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }, false);
+  log($("oHealth"), r.status === 401 ? "OK: a request without a key was refused (401)" : `UNEXPECTED: HTTP ${r.status}`, r.status === 401 ? "ok" : "err");
+};
+
+$("bChat").onclick = async () => {
+  const text = $("chatText").value;
+  log($("oChat"), "waiting…", "mut");
+  try {
+    const { r, ms } = await call("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, lang: $("lang").value }) });
+    if (!r.ok) return log($("oChat"), `HTTP ${r.status}: ${esc(await errText(r))}`, "err");
+    const j = await r.json();
+    log($("oChat"), `INPUT : ${esc(text)}\nOUTPUT: ${esc(j.text)}\n\n${ms} ms (model ${esc(j.model)})`, "ok");
+  } catch (e) { log($("oChat"), "network error: " + esc(e), "err"); }
+};
+
+async function tts(text, outEl, audioEl) {
+  const { r, ms } = await call("/tts", { method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, lang: $("lang").value, format: "mp3" }) });
+  if (!r.ok) { outEl.innerHTML += `\nTTS HTTP ${r.status}: ${esc(await errText(r))}`; outEl.className = "err"; return; }
+  const blob = await r.blob();
+  audioEl.src = URL.createObjectURL(blob); audioEl.hidden = false;
+  outEl.innerHTML += `\nTTS ${ms} ms, ${(blob.size / 1024).toFixed(0)} KB`;
+  audioEl.play().catch(() => { outEl.innerHTML += " (tap play)"; });
+}
+$("bTts").onclick = async () => {
+  log($("oTts"), "waiting…", "mut");
+  try { log($("oTts"), "INPUT : " + esc($("ttsText").value), "ok"); await tts($("ttsText").value, $("oTts"), $("aTts")); }
+  catch (e) { log($("oTts"), "network error: " + esc(e), "err"); }
+};
+
+async function runVoice(blob, name) {
+  const out = $("oVoice");
+  log(out, `audio ${(blob.size / 1024).toFixed(0)} KB, sending…`, "mut");
+  try {
+    const fd = new FormData();
+    fd.append("audio", blob, name); fd.append("language", $("lang").value); fd.append("model", $("model").value);
+    const s = await call("/transcribe", { method: "POST", body: fd });
+    if (!s.r.ok) return log(out, `STT HTTP ${s.r.status}: ${esc(await errText(s.r))}`, "err");
+    const sj = await s.r.json();
+    let txt = `YOU (heard): ${esc(sj.text || "<nothing recognised>")}\nSTT ${s.ms} ms (audio ${sj.audio_seconds}s)`;
+    log(out, txt, "ok");
+    if (!sj.text) return;
+    const c = await call("/chat", { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: sj.text, lang: $("lang").value }) });
+    if (!c.r.ok) return log(out, txt + `\nChat HTTP ${c.r.status}: ${esc(await errText(c.r))}`, "err");
+    const cj = await c.r.json();
+    out.innerHTML += `\nBOT: ${esc(cj.text)}\nLLM ${c.ms} ms`;
+    await tts(cj.text, out, $("aVoice"));
+  } catch (e) { log(out, "network error: " + esc(e), "err"); }
+}
+
+let rec = null, chunks = [];
+$("bRec").onclick = async () => {
+  if (rec) { rec.stop(); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    rec = new MediaRecorder(stream); chunks = [];
+    rec.ondataavailable = (e) => chunks.push(e.data);
+    rec.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      const blob = new Blob(chunks, { type: rec.mimeType }); rec = null;
+      $("bRec").textContent = "● Record"; $("bRec").classList.remove("rec");
+      runVoice(blob, "recording.webm");
+    };
+    rec.start(); $("bRec").textContent = "■ Stop"; $("bRec").classList.add("rec");
+    log($("oVoice"), "recording… speak, then press Stop", "mut");
+  } catch (e) { log($("oVoice"), "mic error: " + esc(e) + "\n(the mic needs HTTPS and permission)", "err"); }
+};
+$("bFile").onclick = () => $("file").click();
+$("file").onchange = (e) => { const f = e.target.files[0]; if (f) runVoice(f, f.name); e.target.value = ""; };
+</script>
+</body>
+</html>
