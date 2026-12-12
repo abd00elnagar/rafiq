@@ -1,63 +1,40 @@
-# Voice Agent (ESP32 + PC)
+# Rafiq
 
-## Getting Started
+A voice assistant for Arabic (Egyptian) and English. An ESP32 device with a mic, speaker and screen
+talks to a server on your PC, which does speech-to-text, the LLM reply and text-to-speech.
 
-1. Create virtual environment and install dependencies:
-```bash
-python -m venv .venv
-# Activate environment (Windows PowerShell):
-.\.venv\Scripts\Activate.ps1
-# Install dependencies:
-pip install -r requirements.txt
 ```
-*(Note: Make sure `ffmpeg` is installed and added to your system PATH for TTS).*
-
-2. Configure OpenRouter API Key:
-- Copy `.env.example` to `.env`
-- Set your key: `OPENROUTER_API_KEY=your_key`
-
-3. Run the Modern PyQt6 Voice UI Application:
-```bash
-python main.py              # Opens the modern PyQt6 desktop app (auto-starts backend server)
+ESP32  ->  HTTPS tunnel  ->  PC bridge: /transcribe -> /chat -> /tts  ->  ESP32 speaker
 ```
 
-To run the web version or CLI simulator:
-```bash
-python run_ui.py --browser           # Web UI in browser
-python sim_client/sim_client.py      # Terminal CLI Client
-```
+## Quick start (Windows)
 
-To test the LLM standalone:
-```bash
-python -m server.llm
-```
+1. Set up once:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File setup.ps1
+   ```
+2. Put your OpenRouter key in `bridge\.env` as `OPENROUTER_API_KEY=...`.
+3. Start the server:
+   ```powershell
+   .\run.bat
+   ```
+   It prints the public URL, the API key and a self-test result.
+4. Flash the device: fill in the "EDIT THESE" lines of
+   `esp32/rafiq_voice_bridge/rafiq_voice_bridge.ino` and upload. See [docs/HARDWARE.md](docs/HARDWARE.md).
+   **Don't commit the sketch with your passwords filled in.**
 
-## Protocol (Contract between Client and Server)
-**Audio:** PCM 16-bit, mono, 16000 Hz, little-endian, streamed over binary frames. (Packet size ≈ 40ms = 1280 bytes)
+## Layout
 
-**Client -> Server (text/JSON):**
-| Message | Meaning |
+| Path | What |
 |---|---|
-| `{"type":"start","language":"ar","voice":"v1"}` | User started speaking (binary audio frames stream after) |
-| `{"type":"end"}` | Finished speaking, begin processing pipeline |
-| `{"type":"set_language","language":"ar/en"}` | Switch active conversation language |
-| `{"type":"set_voice","voice":"v1/v2/v3"}` | Switch voice persona (v1: Shakir, v2: Salma, v3: Kareem) |
+| `bridge/` | Server, launchers, test tools |
+| `esp32/` | Device sketch |
+| `docs/` | Documentation |
+| `setup.ps1`, `run.bat`, `run_ngrok.bat`, `Makefile` | Setup and start |
 
-**Server -> Client:**
-| Message | Meaning |
-|---|---|
-| `{"type":"state","state":"listening/thinking/speaking/idle"}` | State notification (e.g. for ESP32 LED status) |
-| `{"type":"transcript","role":"user/assistant","text":"..."}` | Transcript for debugging and display |
-| binary frames | Synthesized audio response (same format) |
-| `{"type":"tts_end"}` | Audio response playback finished |
+## Docs
 
-## Request Pipeline
-`mic -> [start] + chunks + [end] -> STT -> LLM -> TTS -> chunks -> speaker`
-
-## Development Roadmap
-1. Test each module independently (`python -m server.stt / llm / tts`)
-2. Run full conversation loop via `sim_client`
-3. Add VAD (Silero) to replace manual Enter key + support barge-in interruption
-4. Add MCP tools inside `llm.py`
-5. Implement ESP32 firmware adhering to this protocol
-
+- [Server](docs/SERVER.md): how it works, settings, security
+- [Hosting](docs/HOSTING.md): Cloudflare and ngrok, start and stop
+- [API](docs/API.md): endpoints and test tools
+- [Hardware](docs/HARDWARE.md): wiring, flashing, troubleshooting
