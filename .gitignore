@@ -23,3 +23,9 @@ tts_out.*
 *.swp
 .DS_Store
 Thumbs.db
+
+# KiCad local files
+*.lck
+*.kicad_prl
+*-backups/
+fp-info-cache
