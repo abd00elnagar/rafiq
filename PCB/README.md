@@ -9,6 +9,7 @@ It has not been made or tested as a real board yet.
 | `rafiq_tv.kicad_*` | the project: schematic and board (50 x 58 mm, 2 layers, four M2 holes) |
 | `rafiq_tv_board.png`, `.pdf`, `rafiq_tv_schematic.pdf` | pictures |
 | `wiring.png` | what plugs into what |
+| `rafiq_tv_gerber.zip` | factory files to upload when ordering: 2 layers, 1.6 mm |
 
 **Before ordering:** measure your ESP32, from the middle of the pin nearest its USB-C port to the front of the port.
 The TV needs 10.4 mm (see `../3d/README.md`). If yours differs, the two ESP32 sockets move by the difference.
@@ -17,8 +18,10 @@ The TV needs 10.4 mm (see `../3d/README.md`). If yours differs, the two ESP32 so
 
 ## On the board
 
-Plug the ESP32 into its two sockets (USB-C toward the "USB v" mark) and the MAX98357A amplifier into AMP, speaker terminal toward "SPK SIDE".
-The capacitor (470 uF) is soldered; watch its + side.
+Plug the ESP32 into its two sockets (USB-C toward the "USB v" mark) and the MAX98357A amplifier into AMP, speaker terminal toward "SPK SIDE >".
+**The amplifier goes in upside down, chip side facing the board,** because its pins point up from the chip side. Its VIN pin goes to the hole marked VIN.
+Screw the speaker wires in first: the screws are out of reach once it is plugged in. Do not use an amplifier whose pins point down, it would get 5 V on the wrong pin.
+No capacitor on this board: the 470 uF capacitor was removed, to match the breadboard circuit.
 
 ## Cables
 

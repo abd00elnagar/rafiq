@@ -29,3 +29,6 @@ Thumbs.db
 *.kicad_prl
 *-backups/
 fp-info-cache
+
+# Unzipped factory files (the zip is committed)
+PCB/gerber/
