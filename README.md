@@ -38,6 +38,9 @@ Talk through your PC's mic and speaker. Enter records, Enter stops, `q` quits.
 | `bridge/` | Server, launchers, test tools |
 | `esp32/` | Device sketch |
 | `docs/` | Documentation |
+| `3d/` | The printed TV body: scripts, STL files, pictures |
+| `PCB/` | Circuit board (KiCad) and wiring for the TV body |
+| `archive/` | Older bodies and boards, one model and one picture each |
 | `setup.ps1`, `run.bat`, `run_ngrok.bat`, `Makefile` | Setup and start |
 
 ## Docs
