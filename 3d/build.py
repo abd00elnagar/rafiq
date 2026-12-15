@@ -14,24 +14,28 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 # ---------- sizes to check against the real parts (same values as 3d/pebble/build.py) ----------
 SPK, SPK_D, SPK_HOLES = 53.0, 25.0, 43.0                   # speaker frame, depth, screw spacing
-SCR_W, SCR_H, SCR_HX, SCR_HY = 89.3, 55.04, 83.3, 49.04    # screen board, landscape
-LCD_W, LCD_H, LCD_T = 77.7, 55.04, 4.4                     # glass block; panel-to-board depth incl. touch glass
-MIC_D = 14.0
+SCR_W, SCR_H = 75.0, 53.0                                  # screen board, landscape (measured; 87 with its pins)
+LCD_W, LCD_H, LCD_T = 69.2, 50.0, 4.4                      # glass block and its height above the board. Typical 2.8 in, NOT measured
+LIT_W, LIT_H = 57.6, 43.2                                  # lit area of a 2.8 in screen. NOT measured
+MIC_D = 14.0                                               # size of the pocket; the mic measured 12 x 11, so it is loose on purpose
 HOLD_L, HOLD_H, HOLD_W = 78.5, 21.5, 22.3                  # 18650 holder
 CHG_W, CHG_L = 18.6, 23.6                                  # charger board
 TOG_HOLE, TOG_L, TOG_W, TOG_H = 6.3, 13.2, 12.7, 10.0      # toggle switch (6 pins, 3 positions): hole for its M6 thread, body length, width, height
 SEAT_D, SEAT_T, SEAT_WALL = 23.0, 1.2, 1.4                 # round seat for the switch disc and the knob: size, depth, wall left behind it
 POT_HOLE, POT_D, POT_H, POT_TAB = 7.3, 17.0, 9.2, 7.8      # volume pot, 16 mm type WH148 (maker's drawing): hole for its M7 thread, body, depth, tab to centre
 POT_THREAD, POT_SHAFT, POT_BORE = 6.2, 15.0, 6.2           # thread and shaft length from the mounting face; hole in the knob for the 6.0 shaft
-USB_W, USB_H, USB_PLAY = 8.94, 3.16, 0.2                   # metal shell of a USB-C port, and the gap left on each side of it
-HEAD = 11.0                                                # circuit board top to ESP32 board underside: 8.5 socket + 2.5 pin strip. MEASURE
+USB_W, USB_H, USB_PLAY = 8.94, 3.16, 1.0                   # metal shell of a USB-C port, and the gap left on each side of it
+ESP_UNDER = 22.0                                           # deck top to ESP32 board underside: room for its pins and the jumper plugs hanging on them
+ESP_W, ESP_L = 26.0, 51.0                                  # ESP32 board (measured with a caliper)
+ESP_HX, ESP_HZ, ESP_HD = 23.0, 48.0, 2.4                   # its 4 mounting holes: across, along, diameter. ESTIMATED FROM A PHOTO, measure them
+AMP_W, AMP_L = 18.0, 17.0                                  # MAX98357A board, pins to terminal edge. From a photo, NOT measured
 PORT_WALL, PORT_OUT = 1.2, 1.0                             # back wall around the ports; how far a port sticks out past its board
 BED = 180.0                                                # printer bed to fit
 
 # ---------- body ----------
 LEAN = 15.0                                                # degrees the screen looks up
 D = 135.0                                                  # total depth
-WALL, FRONT = 3.0, 4.5                                     # shell, front wall
+WALL, FRONT = 2.0, 4.5                                     # shell, front wall
 SHOULDER, GAP = 2.0, 0.25                                  # shadow line at the joint, play in the joint
 PIL3, PIL2 = 2.5, 1.7                                      # pilot holes for self-tapping M3 / M2
 FRAME_W, FRAME_H = 94.0, 90.0                              # visible screen frame
@@ -155,7 +159,9 @@ class TV:
             for z in zs: parts.append(M.batch_hull([ycyl(x, z, .5, 8, 8), ycyl(x, z + 5, .5, 2.8, 8)]) ^ s.cab)
         if not s.panel:                                    # layout B: thick speaker seat on the left wall
             y, z = SIDE_SPK; w = s.W / 2
-            parts.append(M.batch_hull([box(-w + 1, -w + 7, y - 28, y + 28, z - 28, z + 28), box(-w + 1, -w + 2.9, y - 28, y + 28, z - 28, z + 35)]) ^ s.cab)
+            parts.append(M.batch_hull([box(-w - 1, -w + 7, y - 28, y + 28, z - 28, z + 28), box(-w - 1, -w + 2.9, y - 28, y + 28, z - 28, z + 35)]) ^ s.cab)
+        if not s.panel:                                    # the walls are thin: thicken them behind the switch and pot seats
+            for y, z in SIDE_KNOBS: parts.append(cyl(0, 0, -SEAT_T - SEAT_WALL - .0, -.5, SEAT_D + 4, n=96).rotate((0, 90, 0)).translate((s.W / 2 + s.side_bulge(y), y, z)) ^ s.cab)
         m = add(*parts)
         fx, fy = s.frame
         m -= plate(fx, fy, FRAME_W + .6, FRAME_H + .6, 20, -20, 9)
@@ -182,7 +188,7 @@ class TV:
             c.append(box(-s.W / 2 - b - 1, -s.W / 2 - b + .9, y0 + y - .9, y0 + y + .9, z0 - 30, z0 + 30))
             c.append(box(-w - 1, -w + 5, y0 + y - .9, y0 + y + .9, z0 - h, z0 + h))
         for a in (-1, 1):
-            for b in (-1, 1): c.append(cyl(0, 0, -20, -1.5 - BULGE, PIL3, n=24).rotate((0, -90, 0)).translate((-w, y0 + a * SPK_HOLES / 2, z0 + b * SPK_HOLES / 2)))
+            for b in (-1, 1): c.append(M.batch_hull([cyl(0, 0, -20, -1.5 - BULGE, PIL3, n=24).rotate((0, -90, 0)).translate((-w, y0 + a * (SPK_HOLES / 2 + d), z0 + b * (SPK_HOLES / 2 + d))) for d in (-1, 1)]))
         return add(*c)
     def knob_cut(s):
         """Round seat with a 6 mm hole, around the origin, front at z = 0. Takes the toggle switch or the printed knob."""
@@ -219,7 +225,7 @@ class TV:
     def speaker_box(s):
         """Open side at z = GL, cut short for layout B. Same local shape for every layout (centre at the origin)."""
         d = 41.0 if s.panel else 32.5
-        i, o = 53.6 / 2, 57.8 / 2
+        i, o = 55.2 / 2, 59.4 / 2
         m = plate(0, 0, 2 * o, 2 * o, 5, -d, 0) - plate(0, 0, 2 * i, 2 * i, .4, -d + 2.4, 1)
         c = SPK_HOLES / 2
         for a in (-1, 1):
@@ -227,7 +233,7 @@ class TV:
                 t = add(cyl(a * c, b * c, -d, -1.6, 9.2), box(*sorted((a * c, a * (i + 1))), *sorted((b * c, b * (i + 1))), -d + .5, -1.6))
                 m = m + (t ^ plate(0, 0, 2 * o, 2 * o, 5, -d, 0))
         for a in (-1, 1):
-            for b in (-1, 1): m = m - cyl(a * c, b * c, -d - 1, -4.6, 6.6) - cyl(a * c, b * c, -9, 1, 3.4, n=24)
+            for b in (-1, 1): m = m - M.batch_hull([cyl(a * (c + q), b * (c + q), -d - 1, -4.6, 6.6) for q in (-1, 1)]) - M.batch_hull([cyl(a * (c + q), b * (c + q), -9, 1, 3.4, n=24) for q in (-1, 1)])
         return m - cyl(0, -12, -d - 1, -d + 5, 4, n=24)    # wires: seal with hot glue
     def at_speaker(s, m):
         """Move something built around the speaker (seat at z = 0, front is +z) to its place."""
@@ -286,24 +292,28 @@ def screen_frame():
     for i in range(steps + 1):                             # curved funnel, like the mask around a picture tube
         t = i / steps; z = 3.01 - t * 9.0
         k = t ** .8
-        secs.append((z, 0, 0, outline(40.5 * (1 - k) + 33 * k, 33.0 * (1 - k) + 24.9 * k, 12 * (1 - k) + 6 * k, 1.5, 1.2)))
+        secs.append((z, 0, 0, outline(40.5 * (1 - k) + (LIT_W / 2 + 1) * k, 33.0 * (1 - k) + (LIT_H / 2 + 1) * k, 12 * (1 - k) + 6 * k, 1.5, 1.2)))
     secs.append((GL - 1, 0, 0, secs[-1][3]))
     m = add(plate(0, 0, FRAME_W, FRAME_H, 20, GL, 1.6), plate(0, 0, FRAME_W - 2.4, FRAME_H - 2.4, 18.8, 1.5, 2.4), plate(0, 0, FRAME_W - 4, FRAME_H - 4, 18, 2.3, 3),
             plate(0, 0, 98, 94, 6, GL, -FRONT - .05))
-    holes = [(BRD_X + a * SCR_HX / 2, b * SCR_HY / 2) for a in (-1, 1) for b in (-1, 1)]
-    posts = []
-    for x, y in holes: posts.append(cyl(x, y, GL - LCD_T, GL + .5, 4.9 if x < 0 else 6.4))
-    posts = add(*posts) - box(LCD_X - LCD_W / 2 - .3, LCD_X + LCD_W / 2 + .3, -27.9, 27.9, -30, GL)
-    m = m + posts - loft(secs)
-    for x, y in holes: m -= cyl(x, y, -30, -2.5, PIL3 if x > 0 else 2.2, n=24)
+    m -= loft(secs)
+    posts = add(*[cyl(x, y, GL - LCD_T - 1.6, GL + .5, 5.5) for x, y in CLAMPS])
+    m += posts
+    for x, y in CLAMPS: m -= cyl(x, y, -30, -2.5, PIL2, n=20)
     for a in (-1, 1):
         for b in (-1, 1): m -= cyl(a * 45, b * 43, -30, -FRONT + .5, 3.4, n=24)
     m -= cyl(0, MIC_Y, -30, -2, MIC_D + .6) - (cyl(0, MIC_Y, -2.9, 0, 6.6) - cyl(0, MIC_Y, -3, 0, 4.6))
     m -= cyl(0, MIC_Y, -3, 9, 2.2, n=24)
     for x in (-11.5, 11.5): m -= cyl(x, MIC_Y, -30, -1.5, PIL2, n=20)
     return m
-BRD_X = -2.95                                              # board centre when the picture is centred, plug on the left
-LCD_X = BRD_X + SCR_W / 2 - 5.8 - LCD_W / 2
+BRD_X, LCD_X = 0.0, 0.0                                    # slide the screen sideways until the lit area is centred, then tighten
+CLAMPS = [(a * 25.0, b * (SCR_H / 2 + 3.5)) for a in (-1, 1) for b in (-1, 1)]
+def screen_clamp(x, y):
+    """Tab that presses one edge of the screen board onto its post."""
+    sy = 1 if y > 0 else -1
+    z = GL - LCD_T - 1.6
+    y0, y1 = sorted((sy * (SCR_H / 2 - 2.5), y + sy * 3))
+    return box(x - 3.5, x + 3.5, y0, y1, z - 2, z) - cyl(x, y, z - 5, z + 1, 2.4, n=20)
 MIC_Y = 37.5
 
 def mic_clip():
@@ -314,40 +324,61 @@ def mic_clip():
     return m
 
 # ---------- chassis, built around the middle of the back cover (y = 0) ----------
-PCB_X, ESP_X, CHG_X = 11.3, 20.8, 19.6
+ESP_X, CHG_X = 20.8, 19.6
 DECK0, DECK1 = -5.0, -2.0                                  # underside and top of the deck
-PCB_Y = DECK1 + 4
 ZI = -D + COVER_T                                          # inner face of the cover
-PCB_Z = -D + PORT_WALL + .2 + 29                          # board edge just behind the thin wall, so the port fills its opening
-BAT_X0, BAT_Z0 = -15.3, ZI + 1.2
+ESP_Z0 = -D + PORT_WALL + .2                               # USB end of the ESP32, just behind the thin wall, so the port fills its opening
+BAT_X0, BAT_Z0 = -16.3, ZI + 1.2
 CHG_B = DECK0 - 8.1                                        # underside of the charger board
 CHG_Z0 = -D + PORT_WALL + .2
-ESP_Y = PCB_Y + 1.6 + HEAD                                 # underside of the ESP32 board
+ESP_Y = DECK1 + ESP_UNDER                                  # underside of the ESP32 board
 USB_Y, CHG_Y = ESP_Y + 1.6 + USB_H / 2, CHG_B + 1.6 + USB_H / 2
+AMP_XT, AMP_ZC = -13.5, -115.0                             # amplifier: edge by its screw terminal (terminal points left, to the speaker), middle along the back
+ESP_HOLES = [(ESP_X + a * ESP_HX / 2, ESP_Z0 + 1.5 + b * ESP_HZ) for a in (-1, 1) for b in (0, 1)]
+AMP_POSTS = [(AMP_XT + AMP_L / 2, AMP_ZC + a * (AMP_W / 2 + 3.5)) for a in (-1, 1)]   # beside the board, for the clamp bar
+def post(x, z, y0, y1, d):
+    """Round standoff along y; the chassis prints on its back, so it stands upright."""
+    return ycyl(x, z, y0, y1, d)
 def port(x, y, z0, z1, play=USB_PLAY): return slot(x, y, USB_W + 2 * play, USB_H + 2 * play, z0, z1)
 def port_shell(x, y, z):
     return port(x, y, z, z + 7.3, 0) - port(x, y, z - 1, z + 6, -.32) + box(x - 3.3, x + 3.3, y - .35, y + .35, z + .6, z + 6.5)
+def cross(x, z, y0, y1, d=PIL2, r=1.0):
+    """Pilot hole shaped like a plus: the screw can sit up to r off, along or across."""
+    return add(M.batch_hull([ycyl(x - r, z, y0, y1, d, n=20), ycyl(x + r, z, y0, y1, d, n=20)]),
+               M.batch_hull([ycyl(x, z - r, y0, y1, d, n=20), ycyl(x, z + r, y0, y1, d, n=20)]))
+def amp_clamp():
+    """Bar over the amplifier: presses the two side edges, hollow over the chip."""
+    x, top = AMP_XT + AMP_L / 2, DECK1 + 1.65
+    m = box(x - 2.5, x + 2.5, top, top + 3, AMP_ZC - AMP_W / 2 - 6.5, AMP_ZC + AMP_W / 2 + 6.5)
+    m -= box(x - 4, x + 4, top - 1, top + 1.6, AMP_ZC - 6.5, AMP_ZC + 6.5)
+    for px, pz in AMP_POSTS: m -= ycyl(px, pz, top - 1, top + 5, 2.4, n=20)
+    return m
 def chassis(battery):
     z1 = BAT_Z0 + HOLD_L + 1.5
-    parts = [plate(0, 0, COVER_W - .6, COVER_H - .6, 7.7, -D, ZI), box(-17.6, 39.6, DECK0, DECK1, ZI - .5, z1),
-             box(-17.6, -15.5, DECK1 - 1, DECK1 + 8, ZI - .5, z1), box(37.4, 39.6, DECK1 - 1, DECK1 + 8, ZI - .5, z1),
-             box(-17.6, -15.5, DECK0 - 9, DECK0 + 1, ZI - .5, z1), box(37.4, 39.6, DECK0 - 9, DECK0 + 1, ZI - .5, z1)]
-    pcb = [(PCB_X + a * 22.4, PCB_Z + b * 26.4) for a in (-1, 1) for b in (-1, 1)]
-    for x, z in pcb: parts.append(M.batch_hull([ycyl(x, z, DECK1 - .5, PCB_Y, 5.2), box(x - 2.2, x + 2.2, DECK1 - .5, DECK1 + .1, max(z - 7, ZI - .3), z)]))
+    parts = [plate(0, 0, COVER_W - .6, COVER_H - .6, 7.7, -D, ZI), box(-19.8, 39.6, DECK0, DECK1, ZI - .5, z1),
+             box(-19.8, -17.7, DECK1 - 1, DECK1 + 8, ZI - .5, z1), box(37.4, 39.6, DECK1 - 1, DECK1 + 8, ZI - .5, z1),
+             box(-19.8, -17.7, DECK0 - 9, DECK0 + 1, ZI - .5, z1), box(37.4, 39.6, DECK0 - 9, DECK0 + 1, ZI - .5, z1)]
+    for x, z in ESP_HOLES: parts.append(post(x, z, DECK1 - .5, ESP_Y, 6.0))           # ESP32 stands on 4 posts, one M2 screw each
+    for x, z in AMP_POSTS: parts.append(post(x, z, DECK1 - .5, DECK1 + 1.6, 5.5))      # amplifier lies flat on the deck between these, under a clamp bar
+    for a in (-1, 1): parts.append(box(AMP_XT + AMP_L + .75, AMP_XT + AMP_L + 2.25, DECK1 - .5, DECK1 + 2.5, AMP_ZC + a * 7 - 2, AMP_ZC + a * 7 + 2))  # end stop
     if battery:
-        parts += [box(7.2, 12.4, CHG_B - 2.2, DECK0 + .5, ZI - .5, CHG_Z0 + CHG_L + 4), box(7.2, 9.2, DECK0 - 9, DECK0 + .5, ZI - .5, z1),
-                  box(26.8, 31, CHG_B - 2.2, DECK0 + .5, ZI - .5, CHG_Z0 + CHG_L + 4)]
+        parts += [box(7.2, 12.4, CHG_B - 2.2, DECK0 + .5, ZI - .5, CHG_Z0 + CHG_L + 8), box(7.2, 9.2, DECK0 - 9, DECK0 + .5, ZI - .5, z1),
+                  box(26.8, 31, CHG_B - 2.2, DECK0 + .5, ZI - .5, CHG_Z0 + CHG_L + 8)]
         parts.append(ycyl(BAT_X0 + HOLD_W / 2, BAT_Z0 + HOLD_L / 2, DECK1 - .5, DECK1 + 1, 7))
     m = add(*parts)
-    for x, z in pcb: m -= ycyl(x, z, DECK0 + 1, PCB_Y + 1, PIL2, n=20)
-    m -= box(PCB_X - 25.5, PCB_X + 25.5, PCB_Y, 28, -D + PORT_WALL, ZI + .01)      # room for the board edge behind a thin wall
+    for x, z in ESP_HOLES: m -= cross(x, z, ESP_Y - 10, ESP_Y + .01)       # pilot holes for the M2 screws
+    for x, z in AMP_POSTS: m -= ycyl(x, z, DECK0 + .6, DECK1 + 1.7, PIL2, n=20)
+    m -= box(ESP_X - 15, ESP_X + 15, ESP_Y, ESP_Y + 8, -D + PORT_WALL, ZI + .01)    # room for the ESP32's USB end behind a thin wall
     m -= port(ESP_X, USB_Y, -D - 1, ZI)
     if battery:
-        m -= box(CHG_X - 9.3, CHG_X + 9.3, CHG_B, DECK0, -D + PORT_WALL, CHG_Z0 + CHG_L + 9)
+        m -= box(CHG_X - 10, CHG_X + 10, CHG_B, DECK0, -D + PORT_WALL, CHG_Z0 + CHG_L + 9)
         m -= box(CHG_X - 7.4, CHG_X + 7.4, CHG_B - 7.8, DECK0, -D + PORT_WALL, ZI + .01)
         m -= port(CHG_X, CHG_Y, -D - 1, ZI)
-        m -= cyl(0, 0, 0, 60, 2.2, n=20).rotate((0, 90, 0)).translate((6.5, CHG_B + 1.6, CHG_Z0 + CHG_L + 1.6))  # M2 that stops the charger
-        m -= ycyl(BAT_X0 + HOLD_W / 2, BAT_Z0 + HOLD_L / 2, DECK0 - 1, DECK1 + 2, PIL3, n=24)
+        # one M2x25 screw across the rails stops the charger: clearance in the right rail, thread in the left one
+        stop = (CHG_B + 1.6, CHG_Z0 + CHG_L + 1.6)
+        for dz in (0, 3.5):                                    # second stop position for a longer board
+            m -= cyl(0, 0, 0, 40, 2.4, n=20).rotate((0, 90, 0)).translate((12.0, stop[0], stop[1] + dz)) + cyl(0, 0, 0, 12, PIL2, n=20).rotate((0, 90, 0)).translate((4.0, stop[0], stop[1] + dz))
+        m -= M.batch_hull([ycyl(BAT_X0 + HOLD_W / 2, BAT_Z0 + HOLD_L / 2 + q, DECK0 - 1, DECK1 + 2, PIL3, n=24) for q in (-2, 2)])
     for a in (-1, 1):
         for b in (-1, 1): m = m - cyl(a * 46.5, b * 24, -D - 1, 0, 3.4, n=24) - cyl(a * 46.5, b * 24, -D - .01, -D + 1.7, 6.4, 3.2)
     return m
@@ -379,21 +410,23 @@ def components(tv, battery):
     z = GL - LCD_T
     c['screen'] = at(add(box(BRD_X - SCR_W / 2, BRD_X + SCR_W / 2, -SCR_H / 2, SCR_H / 2, z - 1.6, z - .02),
                          box(LCD_X - LCD_W / 2, LCD_X + LCD_W / 2, -LCD_H / 2, LCD_H / 2, z - .02, GL - .05),
-                         box(-30, 34, -27, 27, z - 4.6, z - 1.6),
-                         box(BRD_X - SCR_W / 2 + .7, BRD_X - SCR_W / 2 + 3.3, -18, 18, z - 18.5, z - 1.6))
-                     - add(*[cyl(BRD_X + a * SCR_HX / 2, b * SCR_HY / 2, z - 9, z + 9, 3.2) for a in (-1, 1) for b in (-1, 1)]))
-    c['screws, screen'] = at(add(*[cyl(BRD_X + a * SCR_HX / 2, b * SCR_HY / 2, z - 4.1, z - 1.65, 5.8) for a in (-1, 1) for b in (-1, 1)]))
-    c['mic'] = at(cyl(0, MIC_Y, -4.7, -2.95, MIC_D))
+                         box(-28, 28, -20, 20, z - 4.6, z - 1.6),
+                         box(BRD_X - SCR_W / 2 - 12, BRD_X - SCR_W / 2 + 3, -18, 18, z - 4.5, z - 1.6)))
+    c['mic'] = at(cyl(0, MIC_Y, -4.7, -2.95, 12.0))
     c['speaker'] = tv.at_speaker(add(box(-SPK / 2, SPK / 2, -SPK / 2, SPK / 2, -1.5, -.05), cyl(0, 0, -12, -1, 34, 49.5), cyl(0, 0, -SPK_D, -11, 40))
                                  - add(*[cyl(a * SPK_HOLES / 2, b * SPK_HOLES / 2, -9, 1, 4) for a in (-1, 1) for b in (-1, 1)]))
     up = lambda m: m.translate((0, tv.cy, 0))
-    y, zc = PCB_Y, PCB_Z
-    c['board'] = up(box(PCB_X - 25, PCB_X + 25, y + .02, y + 1.6, zc - 29, zc + 29))
-    e = ESP_Y
-    c['esp32'] = up(add(box(ESP_X - 14.25, ESP_X + 14.25, e, e + 1.6, zc - 29, zc + 22.5), box(ESP_X - 9, ESP_X + 9, e + 1.6, e + 4.8, zc + 4, zc + 22)))
-    c['ports'] = up(port_shell(ESP_X, USB_Y, zc - 29 - PORT_OUT))
-    c['sockets'] = up(add(*[box(ESP_X + a * 12.7 - 1.25, ESP_X + a * 12.7 + 1.25, y + 1.6, e, zc - 24, zc + 14) for a in (-1, 1)]))
-    c['amp'] = up(box(PCB_X - 24.5, PCB_X - 6, e, e + 12, zc + 1, zc + 23))
+    e, z0 = ESP_Y, ESP_Z0
+    esp = add(box(ESP_X - ESP_W / 2, ESP_X + ESP_W / 2, e, e + 1.6, z0, z0 + ESP_L), box(ESP_X - 9, ESP_X + 9, e + 1.6, e + 4.8, z0 + 26, z0 + 51))
+    pins = [box(ESP_X + a * 12 - 1.27, ESP_X + a * 12 + 1.27, DECK1 + 1, e - .01, z0 + 9.5 + i * 2.54 - 1.27, z0 + 9.5 + i * 2.54 + 1.27) for a in (-1, 1) for i in range(15)]
+    esp -= add(*[ycyl(x, z, e - 1, e + 3, ESP_HD, n=24) for x, z in ESP_HOLES])
+    c['esp32'] = up(add(esp, *pins))                                   # the long pins of the header hang down; the jumper plugs go on them
+    c['ports'] = up(port_shell(ESP_X, USB_Y, z0 - PORT_OUT))
+    b0 = DECK1 + .02                                                   # amplifier: board, terminal at the left end, pins and jumper plugs up at the right
+    c['amp'] = up(add(box(AMP_XT, AMP_XT + AMP_L, b0, b0 + 1.6, AMP_ZC - AMP_W / 2, AMP_ZC + AMP_W / 2),
+                      box(AMP_XT + AMP_L - 2.6, AMP_XT + AMP_L, b0 + 1.6, b0 + 17, AMP_ZC - 8.9, AMP_ZC + 8.9),
+                      box(AMP_XT - .8, AMP_XT + 5.5, b0 + 1.6, b0 + 11.1, AMP_ZC - 4.1, AMP_ZC + 4.1),
+                      box(AMP_XT + 6.5, AMP_XT + 10.5, b0 + 1.6, b0 + 2.7, AMP_ZC - 2, AMP_ZC + 2)))
     if battery:
         c['battery'] = up(box(BAT_X0, BAT_X0 + HOLD_W, DECK0 - HOLD_H, DECK0 - .05, BAT_Z0, BAT_Z0 + HOLD_L))
         b = CHG_B
@@ -418,6 +451,12 @@ def parts_of(tv, battery, shared):
     p = dict(cabinet=tv.cabinet(), screen_frame=shared['frame'].translate((*tv.frame, 0)), mic_clip=shared['clip'].translate((*tv.frame, 0)),
              speaker_box=tv.at_speaker(tv.speaker_box()), rear_housing=tv.rear_housing(), stand=tv.stand_part(),
              chassis=chassis(battery).translate((0, tv.cy, 0)))
+    full = p.pop('stand')                                  # only two wedge feet of the old stand are printed
+    for side, a in (('left', -1), ('right', 1)):
+        x = a * tv.stand[3]
+        p[f'foot_{side}'] = full ^ box(x - 8, x + 8, -50, 200, -300, 100)
+    for i, (x, y) in enumerate(CLAMPS): p[f'screen_clamp_{i + 1}'] = screen_clamp(x, y).translate((*tv.frame, 0))
+    p['amp_clamp'] = amp_clamp().translate((0, tv.cy, 0))
     if tv.panel: p['knob'] = tv.knob_at(shared['knob'], 0)
     else: p['volume_knob'] = tv.knob_at(volume_knob().rotate((0, 0, -30)), 0)
     if tv.panel: p['control_panel'] = tv.control_panel()
@@ -442,16 +481,18 @@ def on_bed(m):
 FLIP = lambda m: m.rotate((180, 0, 0))
 def lay(tv, k, m):
     """Turn a part the way it lies on the printer."""
-    if k == 'stand': return m.rotate((90, 0, 0))
+    if k.startswith('foot'): return m.rotate((90, 0, 0))
     if k == 'chassis': return m
     if k == 'speaker_box': return tv.speaker_box()
+    if k.startswith('screen_clamp'): return m
+    if k == 'amp_clamp': return m.rotate((-90, 0, 0))
     if k.startswith('knob'): return FLIP(knob())
     if k == 'volume_knob': return FLIP(volume_knob())
     if k == 'switch_disc': return switch_disc()
     return FLIP(m)
 
-GRAMS = {'screen': 60, 'speaker': 95, 'esp32': 10, 'board': 15, 'amp': 4, 'battery': 58, 'charger': 6, 'switch': 8, 'pot': 9, 'mic': 1}
-FILL = {'stand': .35, 'screen_frame': .6, 'control_panel': .6}       # how solid a part ends up with 3 walls and 15% infill
+GRAMS = {'screen': 60, 'speaker': 95, 'esp32': 12, 'amp': 4, 'battery': 58, 'charger': 6, 'switch': 8, 'pot': 9, 'mic': 1}
+FILL = {'foot_left': .35, 'foot_right': .35, 'screen_frame': .6, 'control_panel': .6}       # how solid a part ends up with 3 walls and 15% infill
 
 def main():
     bad = 0
@@ -462,15 +503,14 @@ def main():
             ver = 'battery' if battery else 'usb'
             parts = parts_of(tv, battery, shared); comps = components(tv, battery)
             print(f'\n{name} / {ver}')
-            world = {k: (m if k == 'stand' else lean(m).translate((0, h, 0))) for k, m in {**parts, **comps}.items()}
+            world = {k: (m if k.startswith('foot') else lean(m).translate((0, h, 0))) for k, m in {**parts, **comps}.items()}
             for k, m in parts.items():
                 pieces = len([p for p in m.decompose() if p.volume() > .5])
                 p = on_bed(lay(tv, k, m)); b = p.bounding_box(); s = [b[i + 3] - b[i] for i in range(3)]
                 ok = pieces == 1 and max(s) <= BED
                 bad += not ok
                 print(f'  {k:14s} {s[0]:5.0f} x {s[1]:4.0f} x {s[2]:4.0f} high  {m.volume() * 1.27e-3 * FILL.get(k, .9):5.0f} g' + ('' if ok else f'   PROBLEM pieces {pieces}'))
-                if k == 'chassis': save(on_bed(chassis(battery).trim_by_plane((0, 0, -1), D - 22)), os.path.join(HERE, 'stl', 'port_test.stl'))
-                if k != 'knob_2' or not tv.panel: save(p, os.path.join(HERE, 'stl', k.replace('_2', '') + '.stl'))
+                if k != 'knob_2' or not tv.panel: save(p, os.path.join(HERE, 'stl', ('screen_clamp' if k.startswith('screen_clamp') else k.replace('_2', '')) + '.stl'))
             items = list(world.items())
             for i, (k, a) in enumerate(items):
                 for q, b in items[i + 1:]:
@@ -492,7 +532,7 @@ def main():
             hy, hz = fy * math.cos(t) + fz * math.sin(t) + h, fz * math.cos(t) - fy * math.sin(t)
             arm = hy * math.cos(t) - (hz - back) * math.sin(t)
             push = tot * .00981 * (zc - back) / arm
-            print(f'  outside, with stand: {allb[3] - allb[0]:.0f} wide x {allb[4]:.0f} tall x {allb[5] - allb[2]:.0f} deep; about {tot:.0f} g; tips back at a {push:.1f} N push ({push / .00981:.0f} g)')
+            print(f'  outside, with feet: {allb[3] - allb[0]:.0f} wide x {allb[4]:.0f} tall x {allb[5] - allb[2]:.0f} deep; about {tot:.0f} g; tips back at a {push:.1f} N push ({push / .00981:.0f} g)')
             if push < 2: bad += 1; print('  UNSTABLE')
     print('\nPROBLEMS:', bad)
     return bad

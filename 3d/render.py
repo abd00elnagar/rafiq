@@ -14,9 +14,9 @@ import build as b
 OUT = os.path.join(b.HERE, 'renders'); os.makedirs(OUT, exist_ok=True)
 DRAFT = 'draft' in sys.argv
 CREAM, CHAR = (.86, .79, .64), (.032, .034, .038)
-COL = dict(cabinet=CREAM, rear_housing=CREAM, screen_frame=CHAR, control_panel=CHAR, stand=CHAR, chassis=CHAR, knob=(.62, .60, .55), volume_knob=(.62, .60, .55), pot=(.45, .46, .48), knob_2=(.62, .60, .55), switch_disc=CHAR, ports=(.62, .64, .66),
-           speaker_box=(.36, .40, .46), mic_clip=(.1, .45, .5), screen=(.50, .05, .04), mic=(.25, .12, .55), speaker=(.10, .10, .11), board=(.03, .28, .14), esp32=(.07, .08, .10),
-           sockets=(.04, .04, .04), amp=(.30, .14, .55), battery=(.10, .42, .70), charger=(.75, .42, .05), switch=(.45, .46, .48))
+COL = dict(foot_left=CHAR, foot_right=CHAR, amp_clamp=CHAR, **{f'screen_clamp_{i}': CHAR for i in (1, 2, 3, 4)}, cabinet=CREAM, rear_housing=CREAM, screen_frame=CHAR, control_panel=CHAR, stand=CHAR, chassis=CHAR, knob=(.62, .60, .55), volume_knob=(.62, .60, .55), pot=(.45, .46, .48), knob_2=(.62, .60, .55), switch_disc=CHAR, ports=(.62, .64, .66),
+           speaker_box=(.36, .40, .46), mic_clip=(.1, .45, .5), screen=(.50, .05, .04), mic=(.25, .12, .55), speaker=(.10, .10, .11), esp32=(.07, .08, .10),
+           amp=(.30, .14, .55), battery=(.10, .42, .70), charger=(.75, .42, .05), switch=(.45, .46, .48))
 
 def font(n, bold=False):
     return ImageFont.truetype('C:/Windows/Fonts/' + ('seguisb.ttf' if bold else 'segoeui.ttf'), n)
@@ -132,7 +132,7 @@ def run(name, shared):
     parts = b.parts_of(tv, True, shared); comps = b.components(tv, True)
     usb = None
     comps['glass'] = glass(tv); COL['glass'] = (.006, .007, .008)
-    wld = lambda k, m, off=(0, 0, 0): m if k == 'stand' else place(tv, m, off)
+    wld = lambda k, m, off=(0, 0, 0): m if k.startswith('foot') else place(tv, m, off)
     skip = ('screws, screen',)
     everything = [(wld(k, m), COL[k]) for k, m in parts.items()] + [(wld(k, m), COL[k]) for k, m in comps.items() if k not in skip]
     bb = b.add(*[m for m, _ in everything[:len(parts)]]).bounding_box()
@@ -183,7 +183,7 @@ def run(name, shared):
     w = lambda p: (mat(tv) @ np.array([*p, 1]))[:3]
     mid = lambda k, dx=0: w(cm[k] + np.array([dx, 0, 0]))
     left = [('Screen and its plug', w((xc, tv.frame[1] - 8, b.GL - 5))), ('Microphone', w((min(xc, tv.frame[0] + 7), tv.frame[1] + b.MIC_Y, -4)))]
-    items = [('ESP32, USB-C at the back', w((35, tv.cy + b.PCB_Y + 11, b.PCB_Z + 4))), ('Circuit board', w((36.3, tv.cy + b.PCB_Y + .8, b.PCB_Z + 18))),
+    items = [('ESP32, USB-C at the back', w((35, tv.cy + b.ESP_Y + 6, b.ESP_Z0 + 8))), ('Amplifier, 2 screws', w((b.AMP_XT + 6, tv.cy + b.DECK1 + 6, b.AMP_ZC))),
              ('Charger, USB-C at the back', w((28.6, tv.cy + b.CHG_B + .8, b.CHG_Z0 + 10))), ('Battery (18650)', w((7, tv.cy + b.DECK0 - 14, b.BAT_Z0 + 45)))]
     if letter == 'C': left.append(('Speaker, sealed box', w((0, tv.spk[1], -22))))
     if letter == 'B': left.append(('Speaker box, far wall', w((-21, b.SIDE_SPK[0] - 18, -44))))
@@ -192,25 +192,25 @@ def run(name, shared):
     opened = [(wld(k, m), COL[k] if k not in ('chassis',) else (.10, .105, .115)) for k, m in parts.items() if k not in ('rear_housing',)] + [(wld(k, m), COL[k]) for k, m in comps.items() if k not in skip]
     cam = view([0, ctr[1], ctr[2]], 180 + (40 if letter != 'B' else -38), 24, dist, f(1.95), (1500, 1000))
     items = [('Amplifier', w(cm['amp'] + [0, 5, 0])), ('Back cover + chassis', w((-30, tv.cy + 26, -b.D)))]
-    if letter != 'B': items += [('ESP32', w((b.ESP_X, tv.cy + b.PCB_Y + 15, b.PCB_Z + 12))), ('Speaker box', tv_pt(tv, w, (-20 if letter == 'C' else 0, 22, -41))),
+    if letter != 'B': items += [('ESP32', w((b.ESP_X, tv.cy + b.ESP_Y + 6, b.ESP_Z0 + 12))), ('Speaker box', tv_pt(tv, w, (-20 if letter == 'C' else 0, 22, -41))),
                                 ('Back of the screen', w((tv.frame[0] + (6 if letter == 'C' else 12), tv.frame[1] + (-6 if letter == 'C' else 14), b.GL - 9)))]
     else: items += [('Speaker box', w((-21, 81, -90))), ('Power switch', w((tv.W / 2 + 9, 73, -38))), ('Volume knob', w((tv.W / 2 + 15, 42, -38)))]
     out('open', label(render(opened, cam, 96), cam, [], items))
     # all parts pulled apart, in the order they go together (everything enters the cabinet from behind)
-    elec = ('chassis', 'board', 'esp32', 'sockets', 'amp', 'battery', 'charger', 'ports')
-    push = dict(cabinet=175, knob=255, volume_knob=255, pot=255, switch=255, switch_disc=255, screen_frame=110, control_panel=110, screen=50, glass=50, mic=72, mic_clip=58, speaker=50, speaker_box=0, rear_housing=-95, **{k: -215 for k in elec})
+    elec = ('chassis', 'esp32', 'amp', 'battery', 'charger', 'ports')
+    push = dict(cabinet=175, knob=255, volume_knob=255, pot=255, switch=255, switch_disc=255, screen_frame=110, control_panel=110, screen=50, glass=50, mic=72, mic_clip=58, speaker=50, speaker_box=0, rear_housing=-95, amp_clamp=-215, **{f'screen_clamp_{i}': 40 for i in (1, 2, 3, 4)}, **{k: -215 for k in elec})
     off = {k: np.array([0, 0, float(v)]) for k, v in push.items()}
     if not tv.panel:
         off.update(cabinet=np.array([0, 0, 225.]), volume_knob=np.array([75., 0, 225]), pot=np.array([-25., 0, 225]), switch=np.array([60., 0, 225]), switch_disc=np.array([60., 0, 225]), speaker=np.array([0, 0, 15.]), speaker_box=np.array([0, 0, -35.]))
     ex = []; at = {}
     for k, m in [*parts.items(), *comps.items()]:
         if k in skip: continue
-        if k == 'stand': m = m.translate((0, -45, 170 if tv.panel else 220)); at[k] = np.array(m.bounding_box()).reshape(2, 3).mean(0); ex.append((m, COL[k])); continue
+        if k.startswith('foot'): m = m.translate((0, -45, 170 if tv.panel else 220)); at[k] = np.array(m.bounding_box()).reshape(2, 3).mean(0); ex.append((m, COL[k])); continue
         q = place(tv, m, off[k]); at[k] = np.array(m.bounding_box()).reshape(2, 3).mean(0) + off[k]; ex.append((q, COL[k]))
     top = lambda k, dx=0, f=.5: w(at[k] + np.array([dx, (parts.get(k) or comps[k]).bounding_box()[4] * f - (parts.get(k) or comps[k]).bounding_box()[1] * f, 0]))
     cam = view([0, ctr[1] - 24, ctr[2] + (20 if tv.panel else 45)], 62, 17, 1900, 2 * math.degrees(math.atan(max(690 if tv.panel else 760, tall * 3.7) / 2 / 1900)), (1800, 1000))
     it = [('Back cover + chassis', top('chassis'), True, 1), ('Rear housing', top('rear_housing', f=.45), True, 0), ('Speaker box', top('speaker_box', f=.0), False, 2), ('Speaker', top('speaker', f=-.45), False, 1),
-          ('Screen', top('screen', f=.3), True, 1), ('Screen frame', top('screen_frame', f=.49), True, 0), ('Cabinet', top('cabinet', f=.49), True, 1), ('Knob, switch' if tv.panel else 'Switch, volume knob', w(at['switch']), bool(tv.panel), 0 if tv.panel else 2), ('Stand', at['stand'], False, 0)]
+          ('Screen', top('screen', f=.3), True, 1), ('Screen frame', top('screen_frame', f=.49), True, 0), ('Cabinet', top('cabinet', f=.49), True, 1), ('Knob, switch' if tv.panel else 'Switch, volume knob', w(at['switch']), bool(tv.panel), 0 if tv.panel else 2), ('Two feet', at['foot_left'], False, 0)]
     out('exploded', callouts(render(ex, cam, 96, screen_mat(tv, (0, 0, 50)), floor=False), cam, it))
 def tv_pt(tv, w, p):
     return w((tv.spk[0] + p[0], tv.spk[1] + p[1], b.GL + p[2]))
@@ -221,7 +221,7 @@ def lineup(shared):
     for name, x in zip(b.LAYOUTS, (-180, -6, 160)):
         tv = b.TV(name); comps = b.components(tv, True); comps['glass'] = glass(tv); COL['glass'] = (.006, .007, .008)
         for k, m in [*b.parts_of(tv, True, shared).items(), *comps.items()]:
-            if k in COL: objs.append(((m if k == 'stand' else place(tv, m)).translate((x, 0, 0)), COL[k]))
+            if k in COL: objs.append(((m if k.startswith('foot') else place(tv, m)).translate((x, 0, 0)), COL[k]))
         t = np.eye(4); t[0, 3] = x; screens.append(t @ screen_mat(tv))
     render(objs, view([-8, 78, -50], -16, 12, 1500, 24.5, (1800, 860)), 160, screens).save(os.path.join(OUT, 'lineup.png'))
 

@@ -12,9 +12,7 @@ Prices were seen on the shop pages in December 2026 and may change. Delivery is 
 
 ## Also needed for assembly (not priced)
 
-- Female header strips (sockets for the ESP32, amplifier and screen)
-- Male header strip (microphone, power and switch)
-- Jumper wires: male-to-female (screen), female-to-female (microphone)
-- Small on/off switch (optional)
-- The PCB itself (`PCB/`)
+- Jumper wires: male-to-female and female-to-female
+- 6 Wago 5-way connectors (the shared joints, see `3d/WIRING.md`)
+- Toggle switch and 5K volume pot
 - 470 uF capacitor (optional, left out for now)

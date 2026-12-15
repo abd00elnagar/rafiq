@@ -19,12 +19,12 @@ A vintage 1980s/90s CRT television look for the Rafiq voice assistant, buildable
 
 ## Design calls
 
-- Lean: 15 degrees, on a wedge stand screwed under the body (`LEAN`).
-- Colours: cream body, charcoal frame, back cover and stand, cyan face.
-- The chassis is one piece with the back cover. Four screws, and the board, battery and charger slide out like a drawer.
+- Lean: 15 degrees, on two wedge feet screwed under the body (`LEAN`).
+- Colours: cream body, charcoal frame, back cover and feet, cyan face.
+- The chassis is one piece with the back cover. Four screws, and the ESP32, amplifier, battery and charger slide out like a drawer.
 
 ## Checks
 
 - No part touches another by accident (computed in `build.py` from stand-ins for the real components).
 - Each printed part is one solid piece and fits the bed. The body does not tip when the screen is pressed.
-- Not possible on the computer: real fit. That needs a test print.
+- Not possible on the computer: real fit. That needs the printed parts.

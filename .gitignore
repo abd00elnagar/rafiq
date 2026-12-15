@@ -31,4 +31,11 @@ Thumbs.db
 fp-info-cache
 
 # Unzipped factory files (the zip is committed)
-PCB/gerber/
+archive/pcb/tv/gerber/
+
+# Print shop uploads, rebuilt from 3d/stl
+3d/*.zip
+3d/rafiq_full_print/
+
+# Private
+photos/

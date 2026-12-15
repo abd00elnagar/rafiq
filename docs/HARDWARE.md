@@ -2,7 +2,7 @@
 
 Main sketch: `esp32/rafiq_voice_bridge/rafiq_voice_bridge.ino`
 
-This page is the breadboard setup. For the finished TV body, with its circuit board, see [PCB/README.md](../PCB/README.md).
+This page is the breadboard setup. For the finished TV body, wired by hand, see [3d/WIRING.md](../3d/WIRING.md).
 
 ## Parts
 

@@ -4,10 +4,10 @@ import build as b
 
 OUT = os.path.join(b.HERE, 'openscad')
 CREAM, CHAR, GREY = [.93, .88, .76], [.2, .21, .23], [.78, .77, .72]
-COL = dict(cabinet=CREAM, rear_housing=CREAM, screen_frame=CHAR, control_panel=CHAR, stand=CHAR, chassis=[.3, .31, .34], knob=GREY, volume_knob=GREY, pot=[.8, .7, .4], switch_disc=CHAR, ports=[.8, .81, .83], speaker_box=[.55, .6, .68], mic_clip=[.2, .65, .7],
-           screen=[.75, .15, .12], mic=[.45, .25, .8], speaker=[.28, .28, .3], board=[.1, .5, .25], esp32=[.15, .16, .2], sockets=[.1, .1, .1], amp=[.5, .25, .8], battery=[.2, .6, .9], charger=[.95, .6, .1], switch=[.7, .71, .74], glass=[.03, .03, .04], face=[.3, .9, 1])
-ELEC = ('chassis', 'board', 'esp32', 'sockets', 'amp', 'battery', 'charger', 'ports')
-MOVE = dict(cabinet=1.75, knob=2.5, volume_knob=2.5, pot=2.5, switch=2.5, switch_disc=2.5, screen_frame=1.1, control_panel=1.1, screen=.5, glass=.5, face=.5, mic=.72, mic_clip=.58, speaker=.5, speaker_box=0, rear_housing=-.95, stand=1.75, **{k: -2.15 for k in ELEC})
+COL = dict(foot_left=CHAR, foot_right=CHAR, amp_clamp=CHAR, **{f'screen_clamp_{i}': CHAR for i in (1, 2, 3, 4)}, cabinet=CREAM, rear_housing=CREAM, screen_frame=CHAR, control_panel=CHAR, stand=CHAR, chassis=[.3, .31, .34], knob=GREY, volume_knob=GREY, pot=[.8, .7, .4], switch_disc=CHAR, ports=[.8, .81, .83], speaker_box=[.55, .6, .68], mic_clip=[.2, .65, .7],
+           screen=[.75, .15, .12], mic=[.45, .25, .8], speaker=[.28, .28, .3], esp32=[.15, .16, .2], amp=[.5, .25, .8], battery=[.2, .6, .9], charger=[.95, .6, .1], switch=[.7, .71, .74], glass=[.03, .03, .04], face=[.3, .9, 1])
+ELEC = ('amp_clamp', 'chassis', 'esp32', 'amp', 'battery', 'charger', 'ports')
+MOVE = dict(**{f'screen_clamp_{i}': .3 for i in (1, 2, 3, 4)}, cabinet=1.75, knob=2.5, volume_knob=2.5, pot=2.5, switch=2.5, switch_disc=2.5, screen_frame=1.1, control_panel=1.1, screen=.5, glass=.5, face=.5, mic=.72, mic_clip=.58, speaker=.5, speaker_box=0, rear_housing=-.95, stand=1.75, **{k: -2.15 for k in ELEC})
 
 def face():
     """Glass and the idle face, with the numbers of drawFace() in the landscape sketch (320 x 240 pixels)."""
@@ -29,9 +29,10 @@ def main():
              f'module part(file, c, m) translate([0, -m * explode * cos({b.LEAN}), m * explode * sin({b.LEAN})]) color(c) rotate([90, 0, 0]) import(str("parts/", file, ".stl"), convexity = 10);',
              'module halved() if (cut) difference() { children(); translate([22, -600, -50]) cube([300, 1200, 500]); } else children();', '']
         for k, m in solids.items():
-            b.save(m if k == 'stand' else b.lean(m).translate((0, h, 0)), os.path.join(OUT, 'parts', k + '.stl'))
-            mv = MOVE[k]
-            if not tv.panel: mv = {'volume_knob': 0, 'pot': 0, 'switch': 0, 'switch_disc': 0, 'cabinet': 0, 'stand': 0, 'screen_frame': -1.3, 'mic': -1.5, 'mic_clip': -1.65, 'screen': -1.8, 'glass': -1.8, 'face': -1.8, 'speaker': -2.0, 'speaker_box': -2.0, 'rear_housing': -2.9}.get(k, -4.2)
+            b.save(m if k.startswith('foot') else b.lean(m).translate((0, h, 0)), os.path.join(OUT, 'parts', k + '.stl'))
+            mv = MOVE.get(k, 0)
+            if not tv.panel: mv = {'volume_knob': 0, 'pot': 0, 'switch': 0, 'switch_disc': 0, 'cabinet': 0, 'stand': 0, 'screen_frame': -1.3, 'mic': -1.5, 'mic_clip': -1.65, 'screen': -1.8, **{f'screen_clamp_{i}': -1.9 for i in (1, 2, 3, 4)}, 'glass': -1.8, 'face': -1.8, 'speaker': -2.0, 'speaker_box': -2.0, 'rear_housing': -2.9}.get(k, -4.2)
+            if k.startswith('foot'): mv = 0 if not tv.panel else 1.75
             call = f'part("{k}", {COL[k]}, {mv});'
             if k in ('cabinet', 'rear_housing'): call = f'if (show_{k}) halved() ' + call
             elif k in ('screen_frame', 'control_panel'): call = 'halved() ' + call

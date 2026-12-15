@@ -12,7 +12,7 @@ It has not been made or tested as a real board yet.
 | `rafiq_tv_gerber.zip` | factory files to upload when ordering: 2 layers, 1.6 mm |
 
 **Before ordering:** measure your ESP32, from the middle of the pin nearest its USB-C port to the front of the port.
-The TV needs 10.4 mm (see `../3d/README.md`). If yours differs, the two ESP32 sockets move by the difference.
+The TV needs 10.4 mm (see `../../../3d/README.md`). If yours differs, the two ESP32 sockets move by the difference.
 
 ![Wiring](wiring.png)
 
@@ -51,3 +51,7 @@ Charge through the lower port.
 ## Not done yet
 
 The sketch still uses a fixed volume, so the knob turns but changes nothing until the code reads GPIO34.
+
+## Status
+
+The PCB came out too expensive, so the TV is now wired by hand instead: see `../../../3d/WIRING.md`. This board is kept only as a fallback. The 3D model no longer has the seats for it.
