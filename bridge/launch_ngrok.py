@@ -1,4 +1,4 @@
-"""ONE COMMAND, FIXED LINK version of launch.py:   python bridge/launch_ngrok.py   (or double-click run_ngrok.bat)
+"""ONE COMMAND, FIXED LINK version of launch.py:   python bridge/launch_ngrok.py   (or make run, or double-click run.bat; the default start)
 
 Identical to launch.py, but the public address is your ngrok static domain, so it never changes.
 One-time setup in bridge/.env:   NGROK_AUTHTOKEN=...   and   NGROK_DOMAIN=your-name.ngrok-free.dev

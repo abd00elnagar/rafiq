@@ -1,6 +1,7 @@
 """ONE COMMAND to bring the whole Rafiq Bridge up (and tear it down).
 
-    make run          (or double-click run.bat, or: python bridge/launch.py)
+    make cloudflare   (or: run.bat --cloudflare, or: python bridge/launch.py)
+    The default start (make run / run.bat) is the fixed-link ngrok version, launch_ngrok.py.
 
 What it does, in order:
   1. checks Python packages (installs missing ones) and ffmpeg

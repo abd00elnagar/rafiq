@@ -13,12 +13,15 @@ ESP32  ->  HTTPS tunnel  ->  PC bridge: /transcribe -> /chat -> /tts  ->  ESP32 
    ```powershell
    powershell -ExecutionPolicy Bypass -File setup.ps1
    ```
-2. Put your OpenRouter key in `bridge\.env` as `OPENROUTER_API_KEY=...`.
+2. Put your OpenRouter key in `bridge\.env` as `OPENROUTER_API_KEY=...`, and your ngrok
+   `NGROK_AUTHTOKEN=...` and `NGROK_DOMAIN=...` (ngrok dashboard > Your Authtoken / Domains).
 3. Start the server:
    ```powershell
    .\run.bat
    ```
-   It prints the public URL, the API key and a self-test result.
+   (or `make run`). It uses your fixed ngrok link, so the URL never changes, and prints the URL,
+   the API key and a self-test result. `.\run.bat --cloudflare` uses a random Cloudflare link instead,
+   with no account needed. See [docs/HOSTING.md](docs/HOSTING.md).
 4. Flash the device: fill in the "EDIT THESE" lines of
    `esp32/rafiq_voice_bridge/rafiq_voice_bridge.ino` and upload. See [docs/HARDWARE.md](docs/HARDWARE.md).
    **Don't commit the sketch with your passwords filled in.**

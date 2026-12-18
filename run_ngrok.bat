@@ -1,5 +1,5 @@
 @echo off
-rem Fixed-link version of run.bat: server + ngrok static domain (the URL never changes). Ctrl+C stops it.
+rem Same as run.bat (kept for old shortcuts): server + ngrok static domain (the URL never changes). Ctrl+C stops it.
 rem   run_ngrok.bat          start
 rem   run_ngrok.bat --stop   stop
 cd /d "%~dp0"

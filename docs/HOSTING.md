@@ -2,19 +2,20 @@
 
 The server runs on your PC. A tunnel gives it a public HTTPS address.
 
-| | Cloudflare (default) | ngrok |
+| | ngrok (default) | Cloudflare |
 |---|---|---|
-| Start | `.\run.bat` or `make run` | `.\run_ngrok.bat` or `make ngrok` |
-| Address | New on every start | Your fixed domain |
-| Account | Not needed | Needed: set `NGROK_AUTHTOKEN` and `NGROK_DOMAIN` in `bridge/.env` |
+| Start | `.\run.bat` or `make run` | `.\run.bat --cloudflare` or `make cloudflare` |
+| Address | Your fixed domain | New on every start |
+| Account | Needed: set `NGROK_AUTHTOKEN` and `NGROK_DOMAIN` in `bridge/.env` | Not needed |
 
-The tunnel program is downloaded to `bridge/tools/` on first start.
+The tunnel program is downloaded to `bridge/tools/` on first start. Windows Defender may flag `ngrok.exe` as
+potentially unwanted software and delete it: allow it in Windows Security > Protection history, then start again.
 
 | Command | Effect |
 |---|---|
 | `.\run.bat --stop` or `make stop` | Stop the server and either tunnel |
 | `.\run.bat --status` or `make status` | Is it running, and the last connection card |
-| `make test` | Start without the self-test |
+| `.\run.bat --no-test` or `make test` | Start (ngrok) without the self-test |
 | `.\run.bat --talk` or `make talk` | Test with this PC's mic and speaker, no public link (`--lang en` or `LANG=en` for English) |
 | `Ctrl+C` | Stop from the window that runs it |
 
