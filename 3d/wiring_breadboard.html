@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>توصيل رفيق على البردبورد</title>
+<style>
+@page { size: A4; margin: 12mm; }
+body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 11.5pt; color: #111; }
+h1 { font-size: 18pt; margin: 0 0 4px; }
+.sub { color: #444; margin-bottom: 10px; font-size: 10.5pt; }
+h2 { font-size: 13pt; margin: 14px 0 4px; background: #222; color: #fff; padding: 3px 8px; border-radius: 3px; break-after: avoid; }
+table { width: 100%; border-collapse: collapse; margin-bottom: 4px; break-inside: avoid; }
+th, td { border: 1px solid #888; padding: 3px 7px; text-align: right; }
+th { background: #e6e6e6; }
+td.n { width: 40px; text-align: center; }
+td.chk { width: 34px; text-align: center; }
+.en { direction: ltr; unicode-bidi: embed; font-weight: 600; font-family: Consolas, "Courier New", monospace; }
+.note { font-size: 10.5pt; margin: 3px 0 0; }
+.pins { direction: ltr; font-family: Consolas, "Courier New", monospace; font-size: 10pt; margin: 3px 0; }
+.pins b { display: inline-block; width: 70px; }
+</style>
+</head>
+<body>
+
+<h1>توصيل رفيق على البردبورد</h1>
+<div class="sub">امشي من فوق لتحت. خلّص خطوة قبل ما تفتح اللي بعدها، وعلّم ✓ على كل سلك. الباور من كابل USB بتاع الـ ESP32.</div>
+
+<h2>الخطوة 0: التجهيز</h2>
+<table>
+<tr><th>#</th><th>اعمل إيه</th><th>✓</th></tr>
+<tr><td class="n">0.1</td><td>ركّب الـ ESP32 على البوردتين، وكابل USB مش موصل.</td><td class="chk"></td></tr>
+<tr><td class="n">0.2</td><td>ركّب الأمب على بورد 1 في النص الفاضي.</td><td class="chk"></td></tr>
+<tr><td class="n">0.3</td><td>قارن أسماء البنات المطبوعة على لوحتك بالترتيب اللي في آخر الصفحة.</td><td class="chk"></td></tr>
+</table>
+
+<h2>الخطوة 1: الباور والأرضي</h2>
+<table>
+<tr><th>#</th><th>من</th><th>إلى</th><th>✓</th></tr>
+<tr><td class="n">1.1</td><td class="en">ESP VIN</td><td class="en">Amp VIN</td><td class="chk"></td></tr>
+<tr><td class="n">1.2</td><td class="en">ESP GND</td><td class="en">Amp GND</td><td class="chk"></td></tr>
+<tr><td class="n">1.3</td><td class="en">ESP 3V3</td><td>صف فاضي (صف 3V3)</td><td class="chk"></td></tr>
+<tr><td class="n">1.4</td><td class="en">ESP GND (التانية)</td><td>صف فاضي (صف GND)</td><td class="chk"></td></tr>
+</table>
+<div class="note">بعد كده أي حاجة محتاجة 3V3 أو GND توصلها بالصف بتاعها بدل ما تروح للـ ESP.</div>
+
+<h2>الخطوة 2: الأمب والسبيكر</h2>
+<table>
+<tr><th>#</th><th>من</th><th>إلى</th><th>✓</th></tr>
+<tr><td class="n">2.1</td><td class="en">GPIO 25</td><td class="en">Amp LRC</td><td class="chk"></td></tr>
+<tr><td class="n">2.2</td><td class="en">GPIO 26</td><td class="en">Amp BCLK</td><td class="chk"></td></tr>
+<tr><td class="n">2.3</td><td class="en">GPIO 27</td><td class="en">Amp DIN</td><td class="chk"></td></tr>
+<tr><td class="n">2.4</td><td>السبيكر سلك 1</td><td>كتلة مسامير الأمب (+)</td><td class="chk"></td></tr>
+<tr><td class="n">2.5</td><td>السبيكر سلك 2</td><td>كتلة مسامير الأمب (-)</td><td class="chk"></td></tr>
+</table>
+<div class="note">بن GAIN وبن SD بتوع الأمب سيبهم فاضيين.</div>
+
+<h2>الخطوة 3: المايك INMP441</h2>
+<table>
+<tr><th>#</th><th>من</th><th>إلى</th><th>✓</th></tr>
+<tr><td class="n">3.1</td><td class="en">Mic VDD</td><td>صف 3V3</td><td class="chk"></td></tr>
+<tr><td class="n">3.2</td><td class="en">Mic GND</td><td>صف GND</td><td class="chk"></td></tr>
+<tr><td class="n">3.3</td><td class="en">Mic L/R</td><td>صف GND</td><td class="chk"></td></tr>
+<tr><td class="n">3.4</td><td class="en">Mic SD</td><td class="en">GPIO 14</td><td class="chk"></td></tr>
+<tr><td class="n">3.5</td><td class="en">Mic WS</td><td class="en">GPIO 33</td><td class="chk"></td></tr>
+<tr><td class="n">3.6</td><td class="en">Mic SCK</td><td class="en">GPIO 32</td><td class="chk"></td></tr>
+</table>
+
+<h2>الخطوة 4: البوت (الصوت)</h2>
+<table>
+<tr><th>#</th><th>من</th><th>إلى</th><th>✓</th></tr>
+<tr><td class="n">4.1</td><td>الرجل الشمال</td><td>صف GND</td><td class="chk"></td></tr>
+<tr><td class="n">4.2</td><td>الرجل اللي في النص</td><td class="en">GPIO 34</td><td class="chk"></td></tr>
+<tr><td class="n">4.3</td><td>الرجل اليمين</td><td>صف 3V3</td><td class="chk"></td></tr>
+</table>
+<div class="note">الرجلين لتحت، وإنت شايفه من ناحية المقبض.</div>
+
+<h2>الخطوة 5: الشاشة (13 سلك)</h2>
+<table>
+<tr><th>#</th><th>من</th><th>إلى</th><th>✓</th></tr>
+<tr><td class="n">5.1</td><td class="en">Screen VCC</td><td>صف 3V3</td><td class="chk"></td></tr>
+<tr><td class="n">5.2</td><td class="en">Screen LED</td><td>صف 3V3</td><td class="chk"></td></tr>
+<tr><td class="n">5.3</td><td class="en">Screen GND</td><td>صف GND</td><td class="chk"></td></tr>
+<tr><td class="n">5.4</td><td class="en">Screen CS</td><td class="en">GPIO 15</td><td class="chk"></td></tr>
+<tr><td class="n">5.5</td><td class="en">Screen RESET</td><td class="en">GPIO 4</td><td class="chk"></td></tr>
+<tr><td class="n">5.6</td><td class="en">Screen DC</td><td class="en">GPIO 2</td><td class="chk"></td></tr>
+<tr><td class="n">5.7</td><td class="en">Screen SDI</td><td class="en">GPIO 23</td><td class="chk"></td></tr>
+<tr><td class="n">5.8</td><td class="en">Screen T_DIN</td><td>نفس صف <span class="en">GPIO 23</span></td><td class="chk"></td></tr>
+<tr><td class="n">5.9</td><td class="en">Screen SCK</td><td class="en">GPIO 18</td><td class="chk"></td></tr>
+<tr><td class="n">5.10</td><td class="en">Screen T_CLK</td><td>نفس صف <span class="en">GPIO 18</span></td><td class="chk"></td></tr>
+<tr><td class="n">5.11</td><td class="en">Screen SDO</td><td class="en">GPIO 19</td><td class="chk"></td></tr>
+<tr><td class="n">5.12</td><td class="en">Screen T_DO</td><td>نفس صف <span class="en">GPIO 19</span></td><td class="chk"></td></tr>
+<tr><td class="n">5.13</td><td class="en">Screen T_CS</td><td class="en">GPIO 21</td><td class="chk"></td></tr>
+</table>
+<div class="note">بن T_IRQ (رقم 14) سيبه فاضي.</div>
+
+<h2>الخطوة 6: الفحص</h2>
+<table>
+<tr><th>#</th><th>اعمل إيه</th><th>✓</th></tr>
+<tr><td class="n">6.1</td><td>راجع كل سلك مع الجداول فوق.</td><td class="chk"></td></tr>
+<tr><td class="n">6.2</td><td>اتأكد إن مفيش سلك بيوصل 3V3 بـ GND.</td><td class="chk"></td></tr>
+<tr><td class="n">6.3</td><td>وصّل USB وشوف الشاشة تفتح.</td><td class="chk"></td></tr>
+<tr><td class="n">6.4</td><td>لو مفيش صوت خالص، وصّل بن SD بتاع الأمب في 3V3.</td><td class="chk"></td></tr>
+</table>
+
+<h2>ترتيب بنات الـ ESP32 (USB على اليمين)</h2>
+<div class="pins"><b>Top row:</b> D23, D22, TX, RX, D21, D19, D18, D5, D17, D16, D4, D2, D15, GND, 3V3</div>
+<div class="pins"><b>Bottom row:</b> EN, VP, VN, D34, D35, D32, D33, D25, D26, D27, D14, D12, D13, GND, VIN</div>
+<div class="note">الترتيب ده محسوب مش مأخوذ من لوحتك. قارنه بالأسماء المطبوعة عليها، وبترتيب بنات الأمب، قبل ما توصل أي حاجة.</div>
+
+</body>
+</html>

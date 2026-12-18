@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rafiq – breadboard wiring (vector remake)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--ink:#1d1d1f;--mut:#666;--line:#d8d8d8}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.5 system-ui,Segoe UI,Arial,sans-serif;color:var(--ink);background:#f4f3ef}
+header{padding:14px 20px;background:#1f2430;color:#fff}
+header h1{margin:0;font-size:18px}
+header p{margin:4px 0 0;color:#b9c0d0;font-size:13px}
+.bar{display:flex;flex-wrap:wrap;gap:14px;align-items:center;padding:10px 20px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.bar label{display:flex;gap:6px;align-items:center;cursor:pointer;font-size:13px}
+.bar input[type=number]{width:60px}
+.chip{width:12px;height:12px;border-radius:3px;display:inline-block}
+main{padding:14px 20px 40px;max-width:1500px;margin:auto}
+.stage{background:#fff;border:1px solid var(--line);border-radius:10px;overflow:auto}
+svg{display:block;width:100%;height:auto;min-width:900px}
+section{background:#fff;border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin-top:16px}
+h2{margin:0 0 8px;font-size:16px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:5px 8px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+th{background:#fafafa;position:sticky;top:46px}
+tr.w{cursor:pointer}
+tr.w:hover,tr.w.on{background:#fff6d6}
+.num{display:inline-block;min-width:22px;text-align:center;border-radius:11px;color:#fff;font-weight:700;font-size:12px;padding:0 4px}
+.dot{display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #0003;vertical-align:-1px;margin-right:5px}
+.grp td{background:#eef1f7;font-weight:700}
+.rtl{direction:rtl;text-align:right}
+code{background:#f0f0f0;padding:0 4px;border-radius:3px}
+.warn{background:#fff4e5;border:1px solid #ffd59a;border-radius:8px;padding:8px 12px;margin:8px 0}
+svg .wire{transition:opacity .15s}
+svg.dim .wire{opacity:.12}
+svg.dim .wire.hot{opacity:1}
+svg .wire.hot path.core{stroke-width:5}
+.vh{margin:18px 0 8px;font-size:17px}.sub{margin:0 0 8px;color:var(--mut)}
+.steps li{margin:5px 0}.gt{margin-top:14px}.gt h3{margin:10px 0 4px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Rafiq – breadboard prototype wiring (vector remake of the photo)</h1>
+  <p>Everything is SVG generated in the page: board, ESP32, display, amp, mic, pot and every wire. Hover a hole to see its address. Click a row in the table to highlight that wire.</p>
+</header>
+<div class="bar">
+  <strong>Show:</strong>
+  <label><input type="checkbox" id="gA" checked><span class="chip" style="background:#e8c84a"></span>Display wires</label>
+  <label><input type="checkbox" id="gB" checked><span class="chip" style="background:#3a7bd5"></span>Mic + pot wires</label>
+  <label><input type="checkbox" id="gC" checked><span class="chip" style="background:#8e44ad"></span>Amp wires</label>
+  <label><input type="checkbox" id="gF" checked><span class="chip" style="background:#888"></span>Rail feeds (ESP → rail)</label>
+  <label><input type="checkbox" id="bdg" checked>Wire numbers</label>
+  <label><input type="checkbox" id="cn" checked>Column numbers</label>
+  <label title="If the numbers printed on your board differ from the ones drawn here, type the difference (e.g. +2 or -3) and every address updates.">Column shift <input type="number" id="off" value="0" step="1"></label>
+</div>
+<main>
+  <h2 class="vh">Version 1 – one jumper per wire</h2>
+  <div class="stage"><svg id="svg" class="board" viewBox="0 20 1160 860" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+  <h2 class="vh" style="margin-top:26px">Version 2 – same wires, grouped into ribbons</h2>
+  <p class="sub">Same holes, same colours, same numbers. Wires that travel the same way are laid side by side in a tight ribbon (yellow band) and held with zip-ties (black bars). They only separate at the two ends.</p>
+  <div class="stage"><svg id="svg2" class="board" viewBox="0 20 1160 860" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+  <section id="guideSec">
+    <h2>How to group them – step by step</h2>
+    <ol class="steps">
+      <li><b>Make 3 ribbons + 5 loose wires.</b> Ribbon A = display (13 wires), ribbon B = mic data (3 wires), ribbon C = amp (5 wires). The 5 loose ones (mic power 6, 7, 8 and ESP feeds 28, 29) are too short to be worth tying.</li>
+      <li><b>Build each ribbon flat on the table, not on the board.</b> Lay the wires side by side in the <i>stack order</i> given in its table below (position 1 = the wire drawn highest in the picture), with all the plugs at the source end lined up.</li>
+      <li><b>Tie it:</b> one zip-tie at each black bar in the picture (about every 3–4 cm). Tie only the part where all wires run together. Leave about <b>4 cm of every wire loose at both ends</b>. Do not tie right at the plugs.</li>
+      <li><b>Don't over-tighten.</b> The ties should just hold the wires: you must still be able to slide one wire a little. Cut the tails flush.</li>
+      <li><b>Plug in this order:</b> (1) loose power wires 28, 29, 6, 7, 8, (2) ribbon C, (3) ribbon B, (4) ribbon A. For each ribbon plug the <i>source</i> end first (display header / amp pins / mic pads), lay the ribbon along its path, then plug the far end into the holes listed.</li>
+      <li><b>Near the ends the wires cross once as they fan out. That is normal</b> – it is what lets the middle of the ribbon stay straight and tidy. Follow the colour/number to the right hole.</li>
+      <li><b>Power wires leave the ribbon early.</b> In ribbon A, wires 15, 16, 17 (3V3, 3V3, GND) are the bottom three in the stack and drop into the rail before the others continue to the ESP.</li>
+      <li>Re-do the continuity checks (3V3–GND, 5V–GND, 3V3–5V should all <b>not</b> beep) after the last wire.</li>
+    </ol>
+    <div id="guide"></div>
+    <div class="warn rtl" style="margin-top:12px"><b>بالعربي باختصار:</b> الأسلاك اللي ماشية في نفس الاتجاه نلزقها جنب بعض بالترتيب اللي في الجداول (رقم 1 هو السلك الأعلى في الرسمة) ونربطها بـ zip-tie عند العلامات السودا، ونسيب حوالي 4 سم سايب عند كل طرف. تتوصّل الأسلاك المنفردة (28، 29، 6، 7، 8) الأول، وبعدين الأمب، وبعدين المايك، وآخر حاجة الشاشة. عند الأطراف الأسلاك هتتقاطع مرة وده طبيعي.</div>
+  </section>
+
+  <section>
+    <h2>How to read the addresses</h2>
+    <p>Column = the number printed along the top of your board (the drawing is calibrated so the display header sits in columns 1–14 and the ESP pins in columns 48–62; if your printed numbers differ, use <b>Column shift</b> above – the whole table follows).
+    Row letters are my own labels (they are not printed on the board), counted from the top of each strip:
+    <b>A–E</b> = top strip, <b>F–J</b> = second strip (the ESP top pins are in row <b>I</b>), <b>K–O</b> = third strip (the ESP bottom pins are in row <b>M</b>), <b>P–T</b> = fourth strip.
+    The two long double rows between strips are the power rails: the row with the <span style="color:#0044cc"><b>blue</b></span> line = <b>GND rail</b>, the row with the <span style="color:#cc0000"><b>red</b></span> line = <b>3V3 rail</b>.</p>
+    <div class="warn">Free holes (not under a part): display header in row C → rows <b>A, B</b> free · ESP top pins in row I → rows <b>F, G, H</b> free · ESP bottom pins in row M → rows <b>N, O</b> free · amp pins in row Q → rows <b>R, S, T</b> free.</div>
+  </section>
+
+  <section>
+    <h2>Wire table (29 wires)</h2>
+    <table id="tbl"></table>
+  </section>
+
+  <section class="rtl">
+    <h2>قبل ما توصّل الـ USB</h2>
+    <ol>
+      <li>ميتر على Continuity: بين <b>3V3 و GND</b>، وبين <b>VIN(5V) و GND</b>، وبين <b>3V3 و VIN</b> — كلهم لازم يكونوا <b>مفيش صوت</b>.</li>
+      <li>اتأكد إن كل rail متصل من أوله لآخره (في بوردات بيبقى الـ rail مقطوع في النص). لو مقطوع حط أسلاك 28/29 والتحميل على نفس النص.</li>
+      <li>الأمب: دبابيسه الـ7 لازم تكون في صف عادي (الصف Q) مش في صف rail، وإلا هتتوصّل ببعض.</li>
+      <li>GAIN و SD في الأمب سيبهم فاضيين. لو مفيش صوت بعدين: SD ← 3V3.</li>
+      <li>السبيكر على برغي الأمب: ولا واحد منهم GND.</li>
+      <li>مفيش فتحة فيها سلكين، والـ T_IRQ فاضي.</li>
+    </ol>
+    <h2>تجميع الأسلاك والمشتريات</h2>
+    <ul>
+      <li>الشاشة بعيدة عن الـ ESP (حوالي 9–14 سم) فالأسلاك القصيرة المسطّحة مش هتوصل. استخدم <b>Dupont M-M طول 20 سم</b> (علبة 40 سلك تكفي حزمة الشاشة 13 + المايك/البوت 9 + الأمب 5 + التغذية 2 = 29 سلك، فخد علبتين لو عايز احتياطي).</li>
+      <li>اربط كل حزمة بـ zip-tie كل 5 سم، وافصل الأسلاك عند الـ ESP بس.</li>
+      <li>علبة الأسلاك المقطوعة المسطّحة (حوالي 140 قطعة) واحدة تكفي لو عايز وصلات قصيرة جانبية؛ اتأكد من أطوالها قبل الشراء لأني ماقدرتش أأكد الأطوال.</li>
+    </ul>
+  </section>
+</main>
+
+<script>
+const NS='http://www.w3.org/2000/svg';
+const P=14.445;
+const X=n=>390+(n-20)*P;               // column -> x
+const ROWY={A:176,B:190.4,C:204.9,D:219.3,E:233.8, F:278,G:292.4,H:306.9,I:321.3,J:335.8,
+            K:439,L:453.4,M:467.9,N:482.3,O:496.8, P:540,Q:554.4,R:568.9,S:583.3,T:597.8};
+const RG=383, RV=398;                    // GND rail (blue), 3V3 rail (red)
+const hole=(r,c)=>[X(c),ROWY[r]];
+const COL={V3:'#ff1a1a',GND:'#111111',V5:'#ff8c00',
+ g23:'#1e63ff',g18:'#2ea043',g19:'#e0218a',g21:'#8a949b',g15:'#d6a400',g4:'#7e3ff2',g2:'#8d5524',
+ g25:'#8bc34a',g26:'#00bcd4',g27:'#ff80ab',g14:'#00897b',g33:'#5c4ad6',g32:'#c0ca33',g34:'#ef6c00'};
+const LIGHT=new Set(['#d6a400','#c0ca33','#8bc34a','#ff80ab','#00bcd4']);
+const CNAME={V3:'red',GND:'black',V5:'orange',g23:'blue',g18:'green',g19:'magenta',g21:'grey',g15:'gold',g4:'violet',g2:'brown',g25:'lime',g26:'cyan',g27:'pink',g14:'teal',g33:'indigo',g32:'olive',g34:'dark orange'};
+
+/* ESP32: pin i -> column 48+i */
+const ESP_TOP=['D23','D22','TX0','RX0','D21','D19','D18','D5','TX2','RX2','D4','D2','D15','GND','3V3'];
+const ESP_BOT=['EN','VP','VN','D34','D35','D32','D33','D25','D26','D27','D14','D12','D13','GND','VIN'];
+const espTopCol=n=>48+ESP_TOP.indexOf(n), espBotCol=n=>48+ESP_BOT.indexOf(n);
+/* display: pin -> column 1..14 */
+const DISP=['T_IRQ','T_DO','T_DIN','T_CS','T_CLK','SDO','LED','SCK','SDI','DC','RESET','CS','GND','VCC'];
+const dCol=p=>1+DISP.indexOf(p);
+/* amp pins -> columns 39..45 in row Q */
+const AMP=['LRC','BCLK','DIN','GAIN','SD','GND','VIN'];
+const aCol=p=>39+AMP.indexOf(p);
+/* rails: visible hole x positions measured on the photo */
+const RX=[392,407,422,437,467,482,497,512,527,556,570,585,599,614,643,657,672,686,701,730,745];
+const nearCol=x=>Math.round(20+(x-390)/P);
+/* mic pads (photo coordinates) and pot */
+const MIC={c:[586,251],r:39,GND:[572,227],VDD:[586.3,227],SD:[602,227],LR:[571,277],WS:[585.3,276],SCK:[601.7,275]};
+const POT={c:[470,815]};
+const potPin=k=>[POT.c[0]+({L:-20,W:0,R:20})[k],POT.c[1]-22];
+
+/* ---------- wire data ----------
+ kind: 'hole' (row,col) | 'rail' (G|V, x) | 'pad' | 'pot' */
+const W=[];
+const add=(n,grp,col,fromTxt,from,toTxt,to,route)=>W.push({n,grp,col,fromTxt,from,toTxt,to,route});
+const railPt=(t,x)=>[x,t==='G'?RG:RV];
+const railTxt=(t,x)=>(t==='G'?'GND rail (blue)':'3V3 rail (red)')+' – hole beside column '+'{C'+nearCol(x)+'}';
+const hTxt=(r,c)=>'hole '+r+'{C'+c+'}';
+
+// ---- amp (bundle C) ----
+add(1,'C','g25','Amp LRC → '+'T{C39}',hole('T',39),'ESP GPIO25 → '+hTxt('O',55),hole('O',55));
+add(2,'C','g26','Amp BCLK → T{C40}',hole('T',40),'ESP GPIO26 → '+hTxt('O',56),hole('O',56));
+add(3,'C','g27','Amp DIN → T{C41}',hole('T',41),'ESP GPIO27 → '+hTxt('O',57),hole('O',57));
+add(4,'C','GND','Amp GND → T{C44}',hole('T',44),'ESP bottom GND → '+hTxt('O',61),hole('O',61));
+add(5,'C','V5','Amp VIN → T{C45}',hole('T',45),'ESP VIN (5V) → '+hTxt('O',62),hole('O',62));
+// ---- mic (bundle B) ----
+add(6,'B','V3','Mic VDD pad',MIC.VDD,'3V3 rail @'+614,railPt('V',614));
+add(7,'B','GND','Mic GND pad',MIC.GND,'GND rail @'+556,railPt('G',556));
+add(8,'B','GND','Mic L/R pad',MIC.LR,'GND rail @'+570,railPt('G',570));
+add(9,'B','g14','Mic SD pad',MIC.SD,'ESP GPIO14 → '+hTxt('O',58),hole('O',58));
+add(10,'B','g33','Mic WS pad',MIC.WS,'ESP GPIO33 → '+hTxt('O',54),hole('O',54));
+add(11,'B','g32','Mic SCK pad',MIC.SCK,'ESP GPIO32 → '+hTxt('O',53),hole('O',53));
+// ---- pot (bundle B) ----
+add(12,'B','GND','Pot left leg',potPin('L'),'GND rail @'+437,railPt('G',437));
+add(13,'B','g34','Pot wiper (middle)',potPin('W'),'ESP GPIO34 → '+hTxt('O',51),hole('O',51));
+add(14,'B','V3','Pot right leg',potPin('R'),'3V3 rail @'+512,railPt('V',512));
+// ---- display (bundle A) ----
+const dsp=(n,pin,col,toTxt,to)=>add(n,'A',col,'Display '+pin+' → A{C'+dCol(pin)+'}',hole('A',dCol(pin)),toTxt,to);
+dsp(15,'VCC','V3','3V3 rail @657',railPt('V',657));
+dsp(16,'LED','V3','3V3 rail @672',railPt('V',672));
+dsp(17,'GND','GND','GND rail @643',railPt('G',643));
+dsp(18,'CS','g15','ESP GPIO15 → '+hTxt('F',espTopCol('D15')),hole('F',espTopCol('D15')));
+dsp(19,'RESET','g4','ESP GPIO4 → '+hTxt('F',espTopCol('D4')),hole('F',espTopCol('D4')));
+dsp(20,'DC','g2','ESP GPIO2 → '+hTxt('F',espTopCol('D2')),hole('F',espTopCol('D2')));
+dsp(21,'SDI','g23','ESP GPIO23 → '+hTxt('F',espTopCol('D23')),hole('F',espTopCol('D23')));
+dsp(22,'T_DIN','g23','ESP GPIO23 → '+hTxt('G',espTopCol('D23'))+' (2nd hole)',hole('G',espTopCol('D23')));
+dsp(23,'SCK','g18','ESP GPIO18 → '+hTxt('F',espTopCol('D18')),hole('F',espTopCol('D18')));
+dsp(24,'T_CLK','g18','ESP GPIO18 → '+hTxt('G',espTopCol('D18'))+' (2nd hole)',hole('G',espTopCol('D18')));
+dsp(25,'SDO','g19','ESP GPIO19 → '+hTxt('F',espTopCol('D19')),hole('F',espTopCol('D19')));
+dsp(26,'T_DO','g19','ESP GPIO19 → '+hTxt('G',espTopCol('D19'))+' (2nd hole)',hole('G',espTopCol('D19')));
+dsp(27,'T_CS','g21','ESP GPIO21 → '+hTxt('F',espTopCol('D21')),hole('F',espTopCol('D21')));
+// ---- feeds ----
+add(28,'F','V3','ESP 3V3 → F{C62}',hole('F',62),'3V3 rail @730',railPt('V',730));
+add(29,'F','GND','ESP top GND → H{C61}',hole('H',61),'GND rail @745',railPt('G',745));
+const byn=Object.fromEntries(W.map(w=>[w.n,w]));
+
+/* ---------- helpers ---------- */
+let svgS='';
+const e=(s)=>{svgS+=s};
+const f=n=>Math.round(n*10)/10;
+function poly(pts){return pts.map((p,i)=>(i?'L':'M')+f(p[0])+' '+f(p[1])).join(' ')}
+function rounded(pts,r){ // polyline with rounded corners
+  let d='M'+f(pts[0][0])+' '+f(pts[0][1]);
+  for(let i=1;i<pts.length-1;i++){
+    const a=pts[i-1],b=pts[i],c=pts[i+1];
+    const v1=[a[0]-b[0],a[1]-b[1]],v2=[c[0]-b[0],c[1]-b[1]];
+    const l1=Math.hypot(...v1),l2=Math.hypot(...v2);
+    const rr=Math.min(r,l1/2,l2/2);
+    const p1=[b[0]+v1[0]/l1*rr,b[1]+v1[1]/l1*rr],p2=[b[0]+v2[0]/l2*rr,b[1]+v2[1]/l2*rr];
+    d+=' L'+f(p1[0])+' '+f(p1[1])+' Q'+f(b[0])+' '+f(b[1])+' '+f(p2[0])+' '+f(p2[1]);
+  }
+  const L=pts[pts.length-1];return d+' L'+f(L[0])+' '+f(L[1]);
+}
+const PRINT=(c)=>c+ (+document.getElementById('off').value||0);
+function addrFix(t){return t.replace(/\{C(\d+)\}/g,(m,c)=>PRINT(+c))}
+
+/* ---------- board ---------- */
+function drawBoard(){
+  e(`<rect x="0" y="20" width="1160" height="860" fill="#fbfaf6"/>`);
+  e(`<rect x="50" y="155" width="955" height="592" rx="10" fill="#e9e4d2" stroke="#b9b199" stroke-width="2"/>`);
+  const strips=[[165,243],[268,346],[372,423],[428,505],[530,608],[634,672],[690,728]];
+  strips.forEach(([a,b])=>e(`<rect x="58" y="${a}" width="940" height="${b-a}" rx="5" fill="#f1eee0" stroke="#d3ccb4"/>`));
+  // channels
+  [[246,266],[508,528]].forEach(([a,b])=>e(`<rect x="58" y="${a}" width="940" height="${b-a}" fill="#c9b894" opacity=".55"/>`));
+  // rail colour lines
+  e(`<rect x="62" y="373" width="930" height="2.4" fill="#2a5fd6"/><rect x="62" y="412" width="930" height="2.4" fill="#d62a2a"/>`);
+  e(`<rect x="62" y="635" width="930" height="2.4" fill="#2a5fd6"/><rect x="62" y="672" width="930" height="2.4" fill="#d62a2a"/>`);
+  e(`<rect x="62" y="691" width="930" height="2.4" fill="#2a5fd6"/><rect x="62" y="726" width="930" height="2.4" fill="#d62a2a"/>`);
+  // grid holes (columns 1..63)
+  let hs='';
+  for(let c=1;c<=63;c++){
+    for(const r of Object.keys(ROWY)){
+      const x=X(c),y=ROWY[r];
+      hs+=`<rect x="${f(x-2.6)}" y="${f(y-2.6)}" width="5.2" height="5.2" fill="#3a352a"><title>${r}${PRINT(c)}</title></rect>`;
+    }
+  }
+  e(`<g>${hs}</g>`);
+  // rails holes (visible part measured, left part extrapolated)
+  let rs='';
+  const xs=[...RX];
+  for(let g=1;g<=3;g++)for(let h=0;h<5;h++)xs.push(392-88*g+14.7*h);
+  [[RG,'GND rail'],[RV,'3V3 rail'],[646,'rail'],[661,'rail'],[702,'rail'],[717,'rail']].forEach(([y,nm])=>{
+    xs.forEach(x=>{ if(x>100) rs+=`<rect x="${f(x-2.6)}" y="${y-2.6}" width="5.2" height="5.2" fill="#3a352a"><title>${nm}${y===RG||y===RV?' near column '+PRINT(nearCol(x)):''}</title></rect>`});
+  });
+  e(`<g>${rs}</g>`);
+  e(`<text x="64" y="381" font-size="8" fill="#2a5fd6" font-weight="700">GND rail (blue)</text><text x="64" y="409" font-size="8" fill="#d62a2a" font-weight="700">3V3 rail (red)</text>`);
+  // row letters + column numbers
+  let lt='';
+  for(const r of Object.keys(ROWY)) lt+=`<text x="${X(0)-14}" y="${ROWY[r]+2.8}" font-size="7.5" fill="#8a7f5e" text-anchor="end" font-weight="700">${r}</text>`;
+  e(lt);
+  let ct='';
+  for(let c=1;c<=63;c++){
+    const x=X(c),big=PRINT(c)%5===0;
+    [[170-5,0],[272-3,0],[345,0],[432-2,0],[524,0],[614,0]].forEach(([y])=>{});
+    ct+=`<text class="cn" x="${f(x)}" y="168" font-size="${big?7:5.4}" fill="${big?'#333':'#988f72'}" text-anchor="middle">${PRINT(c)}</text>`;
+    ct+=`<text class="cn" x="${f(x)}" y="350" font-size="5.4" fill="#988f72" text-anchor="middle">${PRINT(c)}</text>`;
+    ct+=`<text class="cn" x="${f(x)}" y="433" font-size="5.4" fill="#988f72" text-anchor="middle">${PRINT(c)}</text>`;
+    ct+=`<text class="cn" x="${f(x)}" y="612" font-size="5.4" fill="#988f72" text-anchor="middle">${PRINT(c)}</text>`;
+  }
+  e(ct);
+}
+
+/* ---------- components ---------- */
+function drawDisplay(){
+  e(`<g id="display">`);
+  e(`<rect x="38" y="196" width="334" height="520" rx="6" fill="#c8102e" stroke="#7a0016" stroke-width="2"/>`);
+  e(`<rect x="31" y="222" width="348" height="470" fill="#6e7378" stroke="#2c2f33" stroke-width="3"/>`);
+  e(`<rect x="46" y="240" width="318" height="436" fill="#80868b"/>`);
+  e(`<rect x="46" y="226" width="318" height="12" fill="#222"/>`);
+  [[52,204],[358,204],[52,704],[358,704]].forEach(([x,y])=>e(`<circle cx="${x}" cy="${y}" r="9" fill="#f4f1e8" stroke="#7a0016" stroke-width="2"/><circle cx="${x}" cy="${y}" r="5" fill="#b7a57a"/>`));
+  // header
+  e(`<rect x="${X(1)-8}" y="${ROWY.C-9}" width="${X(14)-X(1)+16}" height="18" rx="2" fill="#17171a"/>`);
+  DISP.forEach((p,i)=>{const x=X(i+1);
+    e(`<rect x="${f(x-2.2)}" y="${ROWY.C-2.2}" width="4.4" height="4.4" fill="#e3c04b"/>`);
+    e(`<text x="${f(x)}" y="${ROWY.C+9}" font-size="5.6" fill="#fff" font-weight="700" transform="rotate(90 ${f(x)} ${ROWY.C+9})" dy="2">${p}</text>`);
+  });
+  e(`<text x="205" y="456" font-size="22" fill="#cfd3d6" text-anchor="middle" opacity=".7">ILI9341 2.8"</text>`);
+  e(`<text x="205" y="478" font-size="11" fill="#cfd3d6" text-anchor="middle" opacity=".7">SPI + touch · 14-pin header (top)</text>`);
+  e(`<text x="${X(14)+28}" y="${ROWY.C+3}" font-size="8" fill="#555">← VCC end (toward the mic)</text>`);
+  e(`<text x="205" y="${ROWY.A-15}" font-size="8" fill="#555" text-anchor="middle">free holes A/B above the header</text>`);
+  e(`</g>`);
+}
+function drawESP(){
+  e(`<g id="esp">`);
+  e(`<rect x="758" y="312" width="304" height="166" rx="8" fill="#14161a" stroke="#000" stroke-width="2"/>`);
+  e(`<rect x="806" y="336" width="136" height="118" rx="4" fill="#b9b9b3" stroke="#6f6f69"/>`);
+  e(`<rect x="806" y="336" width="136" height="38" rx="2" fill="#d9d9d4"/>`);
+  e(`<text x="874" y="396" font-size="13" fill="#444" text-anchor="middle" font-weight="700">ESP32-WROOM-32</text>`);
+  e(`<rect x="1022" y="376" width="40" height="32" rx="4" fill="#9aa0a6" stroke="#555"/><text x="1042" y="396" font-size="7" text-anchor="middle" fill="#222">USB-C</text>`);
+  e(`<rect x="960" y="342" width="40" height="22" fill="#2a2d33"/><rect x="960" y="430" width="34" height="18" fill="#2a2d33"/>`);
+  [1040,1040].forEach(()=>{});
+  e(`<rect x="1040" y="330" width="14" height="14" rx="2" fill="#c8c8c8"/><rect x="1040" y="446" width="14" height="14" rx="2" fill="#c8c8c8"/>`);
+  e(`<text x="790" y="398" font-size="9" fill="#ddd">DEVKIT V1</text>`);
+  ESP_TOP.forEach((n,i)=>{const x=X(48+i),y=ROWY.I;
+    e(`<rect x="${f(x-2.6)}" y="${y-2.6}" width="5.2" height="5.2" fill="#e3c04b"/>`);
+    e(`<text transform="rotate(-90 ${f(x)} ${y+10})" x="${f(x)}" y="${y+10}" font-size="6.4" fill="${n==='3V3'?'#ff8a8a':n==='GND'?'#ccc':'#fff'}" font-weight="700" dy="2">${n}</text>`);
+  });
+  ESP_BOT.forEach((n,i)=>{const x=X(48+i),y=ROWY.M;
+    e(`<rect x="${f(x-2.6)}" y="${y-2.6}" width="5.2" height="5.2" fill="#e3c04b"/>`);
+    e(`<text transform="rotate(90 ${f(x)} ${y-10})" x="${f(x)}" y="${y-10}" font-size="6.4" fill="${n==='VIN'?'#ffb86b':n==='GND'?'#ccc':'#fff'}" font-weight="700" dy="2">${n}</text>`);
+  });
+  e(`<text x="880" y="${ROWY.F-14}" font-size="8" fill="#555" text-anchor="middle">free holes F · G · H (above the top pins, row I)</text>`);
+  e(`<text x="880" y="${ROWY.O+26}" font-size="8" fill="#555" text-anchor="middle">free holes N · O (below the bottom pins, row M)</text>`);
+  e(`</g>`);
+}
+function drawAmp(){
+  const x0=X(39)-11,x1=X(45)+11,yP=ROWY.Q;
+  e(`<g id="amp">`);
+  e(`<rect x="${f(x0)}" y="${yP-96}" width="${f(x1-x0)}" height="84" rx="4" fill="#7b2a8a" stroke="#3d1247" stroke-width="2"/>`);
+  e(`<circle cx="${f(x0+10)}" cy="${yP-86}" r="5" fill="#d9cfa0"/>`);
+  e(`<rect x="${f(x1-60)}" y="${yP-94}" width="50" height="34" rx="2" fill="#10a37f" stroke="#0a6b53"/><text x="${f(x1-35)}" y="${yP-74}" font-size="6.5" fill="#fff" text-anchor="middle">speaker</text><text x="${f(x1-35)}" y="${yP-66}" font-size="6.5" fill="#fff" text-anchor="middle">terminal</text>`);
+  e(`<text x="${f(x0+10)}" y="${yP-48}" font-size="8" fill="#fff" font-weight="700">MAX98357A</text>`);
+  e(`<rect x="${f(x0)}" y="${yP-14}" width="${f(x1-x0)}" height="16" fill="#e6c200" stroke="#8a6d00"/>`);
+  AMP.forEach((p,i)=>{const x=X(39+i);
+    e(`<rect x="${f(x-2.4)}" y="${yP-2.4}" width="4.8" height="4.8" fill="#8a6d00"/>`);
+    e(`<text transform="rotate(-90 ${f(x)} ${yP-18})" x="${f(x)}" y="${yP-18}" font-size="6" fill="#fff" font-weight="700" dy="2">${p}</text>`);
+  });
+  e(`<text x="${f((x0+x1)/2)}" y="${yP-108}" font-size="8" fill="#4a0f57" text-anchor="middle" font-weight="700">AMP – pins in row Q, columns ${PRINT(39)}–${PRINT(45)} (GAIN &amp; SD empty)</text>`);
+  e(`<text x="${f((x0+x1)/2)}" y="${yP+22}" font-size="7" fill="#4a0f57" text-anchor="middle">free holes R · S · T under the pins</text>`);
+  e(`</g>`);
+}
+function drawMic(){
+  const [cx,cy]=MIC.c;
+  e(`<g id="mic">`);
+  e(`<circle cx="${cx}" cy="${cy}" r="${MIC.r}" fill="#15161a" stroke="#c9a86a" stroke-width="3"/>`);
+  e(`<rect x="${cx-12}" y="${cy-4}" width="26" height="8" rx="3" fill="#d6d6d6"/>`);
+  [['GND',MIC.GND,-9],['VDD',MIC.VDD,-9],['SD',MIC.SD,-9],['L/R',MIC.LR,13],['WS',MIC.WS,13],['SCK',MIC.SCK,13]].forEach(([n,p,dy])=>{
+    e(`<circle cx="${p[0]}" cy="${p[1]}" r="5" fill="#cfcfcf" stroke="#8b8b8b"/>`);
+    e(`<text x="${p[0]}" y="${p[1]+dy+3}" font-size="6" fill="#fff" text-anchor="middle" font-weight="700">${n}</text>`);
+  });
+  e(`<text x="${cx}" y="${cy-48}" font-size="8" fill="#333" text-anchor="middle" font-weight="700">INMP441 mic (loose on the board – wires soldered to the pads)</text>`);
+  e(`</g>`);
+}
+function drawPot(){
+  const [cx,cy]=POT.c;
+  e(`<g id="pot">`);
+  e(`<rect x="${cx-34}" y="${cy-22}" width="68" height="44" rx="6" fill="#1f4e9c" stroke="#0d2a5c" stroke-width="2"/>`);
+  e(`<circle cx="${cx}" cy="${cy+8}" r="9" fill="#c8d2e6" stroke="#888"/>`);
+  ['L','W','R'].forEach((k,i)=>{const p=potPin(k);e(`<circle cx="${p[0]}" cy="${p[1]}" r="3.8" fill="#d9d9d9" stroke="#888"/><text x="${p[0]}" y="${p[1]+12}" font-size="7" fill="#fff" text-anchor="middle" font-weight="700">${k}</text>`)});
+  e(`<text x="${cx}" y="${cy+40}" font-size="8" fill="#333" text-anchor="middle" font-weight="700">10k pot – off-board (left=GND, wiper→GPIO34, right=3V3)</text>`);
+  e(`</g>`);
+}
+
+/* ---------- wires ---------- */
+function wireSvg(n,pts,col,w=2.8,ow=2.6){
+  const c=COL[col];
+  const d=rounded(pts,5);
+  const a=pts[0],b=pts[pts.length-1];
+  const bd=(p,q)=>{const v=[q[0]-p[0],q[1]-p[1]],L=Math.hypot(...v)||1;return [p[0]+v[0]/L*13,p[1]+v[1]/L*13]};
+  const b1=bd(a,pts[1]),b2=bd(b,pts[pts.length-2]);
+  const txt=LIGHT.has(c)?'#000':'#fff';
+  const badge=(p)=>`<g class="bdg"><circle cx="${f(p[0])}" cy="${f(p[1])}" r="6.2" fill="${c}" stroke="#fff" stroke-width="1.2"/><text x="${f(p[0])}" y="${f(p[1]+2.4)}" font-size="6.8" font-weight="700" text-anchor="middle" fill="${txt}">${n}</text></g>`;
+  return `<g class="wire" data-n="${n}">${ow?`<path d="${d}" fill="none" stroke="#fff" stroke-width="${w+ow}" stroke-linecap="round" stroke-linejoin="round"/>`:''}<path class="core" d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/><circle cx="${f(a[0])}" cy="${f(a[1])}" r="3.4" fill="${c}" stroke="#fff"/><circle cx="${f(b[0])}" cy="${f(b[1])}" r="3.4" fill="${c}" stroke="#fff"/>${badge(b1)}${badge(b2)}</g>`;
+}
+function trunk(pts,wd,label,lx,ly){
+  const d=rounded(pts,14);
+  e(`<path d="${d}" fill="none" stroke="#6b5400" stroke-width="${wd+3}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  e(`<path d="${d}" fill="none" stroke="#f6e7a6" stroke-width="${wd}" stroke-linecap="round" stroke-linejoin="round"/>`);
+  e(`<path d="${d}" fill="none" stroke="#222" stroke-width="${wd+6}" stroke-dasharray="2.4 75" stroke-dashoffset="-30"/>`);
+  if(label) e(`<text x="${lx}" y="${ly}" font-size="9.5" font-weight="700" fill="#6b5400" paint-order="stroke" stroke="#fff" stroke-width="3">${label}</text>`);
+}
+function drawWires(){
+  const R=4;
+  const out={A:'',B:'',C:'',F:''};
+  const put=(n,pts)=>{const w=byn[n];out[w.grp]+=wireSvg(n,pts,w.col,2.6)};
+  // display: up into the free space above the board, run sideways on its own lane, drop to the target
+  const jogN=new Set([22,24,26]);
+  const dw=W.filter(w=>w.grp==='A').map(w=>({w,dx:w.to[0]+(jogN.has(w.n)?6:0)})).sort((a,b)=>b.dx-a.dx);
+  dw.forEach(({w,dx},i)=>{
+    const lane=40+i*8.6, s=w.from, t=w.to;
+    const pts=[s,[s[0],lane],[dx,lane],[dx,t[1]]];
+    if(jogN.has(w.n))pts.push(t); else pts[3]=t;
+    put(w.n,pts);
+  });
+  // feeds
+  put(28,[byn[28].from,[byn[28].from[0],262],[byn[28].to[0],262],byn[28].to]);
+  put(29,[byn[29].from,[byn[29].from[0],300],[byn[29].to[0],300],byn[29].to]);
+  // mic
+  const m=MIC;
+  put(6,[m.VDD,[586,200],[614,200],byn[6].to]);
+  put(7,[m.GND,[545,227],[545,328],[556,328],byn[7].to]);
+  put(8,[m.LR,byn[8].to]);
+  [[9,759,m.SD,[632,227]],[11,767,m.SCK,null],[10,775,m.WS,null]].forEach(([n,lane,pad,pre])=>{
+    const t=byn[n].to,pts=[pad];if(pre)pts.push(pre);
+    pts.push([pre?pre[0]:pad[0],lane],[t[0],lane],t);put(n,pts);
+  });
+  // amp: down into the gap above the lower rails, sideways, up to the ESP
+  [[1,628],[2,622],[3,616],[4,610],[5,604]].forEach(([n,lane])=>{
+    const w=byn[n];put(n,[w.from,[w.from[0],lane],[w.to[0],lane],w.to]);
+  });
+  const grp={A:'grpA',B:'grpB',C:'grpC',F:'grpF'};
+  ['A','B','C','F'].forEach(g=>e(`<g id="${grp[g]}">${out[g]}</g>`));
+}
+function drawWiresOld(){
+  const A0=[209,100],BN=[657,100],T1=[850,100];
+  const M0=[587,312],MB=[587,672],NP=[470,672],FB=[815,672],P0=[470,772];
+  // ---- bundle A
+  e(`<g id="grpA">`);
+  trunk([A0,BN],17,'BUNDLE A – display (13 wires), zip-tie every ~5 cm',230,78);
+  trunk([BN,T1],13);
+  for(let n=15;n<=27;n++)e(wireSvg(n,[byn[n].from,A0],byn[n].col));      // pin -> trunk start
+  for(let n=15;n<=17;n++){const w=byn[n];e(wireSvg(n+100,[BN,w.to],w.col).replace(`data-n="${n+100}"`,`data-n="${n}"`).replace(/<g class="bdg">.*?<\/g>/s,''))}
+  for(let n=18;n<=27;n++){const w=byn[n];e(wireSvg(n+100,[T1,w.to],w.col).replace(`data-n="${n+100}"`,`data-n="${n}"`).replace(/<g class="bdg"><circle[^>]*><text[^>]*>\d+<\/text><\/g>/,''))}
+  e(`<text x="${BN[0]+12}" y="${BN[1]+40}" font-size="8" fill="#6b5400" paint-order="stroke" stroke="#fff" stroke-width="3">3 power wires (VCC, LED, GND) drop to the rails</text>`);
+  e(`<text x="${T1[0]+12}" y="${T1[1]+34}" font-size="8" fill="#6b5400" paint-order="stroke" stroke="#fff" stroke-width="3">10 signal wires fan out here</text>`);
+  e(`</g>`);
+  // ---- feeds
+  e(`<g id="grpF">`);
+  e(wireSvg(28,[byn[28].from,[byn[28].from[0],293-14],[730,293-14],[730,RV-1]],'V3'));
+  e(wireSvg(29,[byn[29].from,[byn[29].from[0],ROWY.H+12],[745,ROWY.H+12],[745,RG+1]],'GND'));
+  e(`</g>`);
+  // ---- bundle B
+  e(`<g id="grpB">`);
+  const m=MIC;
+  e(wireSvg(6,[m.VDD,byn[6].to],'V3'));
+  e(wireSvg(7,[m.GND,[542,227],[542,300],byn[7].to],'GND'));
+  e(wireSvg(8,[m.LR,[547,277],byn[8].to],'GND'));
+  e(wireSvg(9,[m.SD,[630,227],[630,300],M0],'g14'));
+  e(wireSvg(10,[m.WS,M0],'g33'));
+  e(wireSvg(11,[m.SCK,[616,291],[616,300],M0],'g32'));
+  trunk([M0,MB,FB],11,'BUNDLE B – mic SD/WS/SCK + pot wiper',640,700);
+  [[9,'g14'],[10,'g33'],[11,'g32'],[13,'g34']].forEach(([n,c])=>{e(wireSvg(n+100,[FB,byn[n].to],c).replace(`data-n="${n+100}"`,`data-n="${n}"`).replace(/<g class="bdg"><circle[^>]*><text[^>]*>\d+<\/text><\/g>/,''))});
+  e(wireSvg(13,[byn[13].from,P0],'g34'));
+  e(wireSvg(12,[byn[12].from,P0],'GND'));
+  e(wireSvg(14,[byn[14].from,P0],'V3'));
+  trunk([P0,NP,[587,672]],8);
+  e(wireSvg(112,[NP,byn[12].to],'GND').replace('data-n="112"','data-n="12"'));
+  e(wireSvg(114,[NP,byn[14].to],'V3').replace('data-n="114"','data-n="14"'));
+  e(`</g>`);
+  // ---- bundle C
+  e(`<g id="grpC">`);
+  [1,2,3,4,5].forEach(n=>e(wireSvg(n,[byn[n].from,byn[n].to],byn[n].col)));
+  e(`<text x="860" y="640" font-size="9.5" font-weight="700" fill="#4a0f57" paint-order="stroke" stroke="#fff" stroke-width="3">BUNDLE C – amp (5 wires, one ribbon)</text>`);
+  e(`</g>`);
+}
+
+
+/* ---------- grouped version ---------- */
+let GINFO={};
+const CMPX=0.01758; // 1 px = 0.1758 mm  (2.54 mm hole pitch = 14.445 px)
+function plen(pts){let L=0;for(let i=1;i<pts.length;i++)L+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);return L}
+function drawWiresG(){
+  const out={A:'',B:'',C:'',F:''},pre={A:'',B:'',C:'',F:''},post={A:'',B:'',C:'',F:''};
+  GINFO={A:[],B:[],C:[],L:[]};
+  const put=(n,pts,b,lane)=>{const w=byn[n];out[w.grp]+=wireSvg(n,pts,w.col,2.6,0);GINFO[b].push({n,len:plen(pts),lane})};
+  const ribbon=(g,items,label,lx,ly,tieXs)=>{
+    const x1=Math.min(...items.map(i=>i.sx))-6,x2=Math.max(...items.map(i=>i.dx))+6;
+    const y1=Math.min(...items.map(i=>i.lane))-3.5,y2=Math.max(...items.map(i=>i.lane))+3.5;
+    pre[g]+=`<rect x="${f(x1)}" y="${f(y1)}" width="${f(x2-x1)}" height="${f(y2-y1)}" rx="4" fill="#f6e7a6" opacity=".55" stroke="#b79b2a" stroke-dasharray="4 3"/>`;
+    tieXs.forEach(x=>{
+      const pr=items.filter(i=>Math.min(i.sx,i.dx)<x&&x<Math.max(i.sx,i.dx));if(!pr.length)return;
+      const a=Math.min(...pr.map(i=>i.lane))-4.5,b=Math.max(...pr.map(i=>i.lane))+4.5;
+      post[g]+=`<rect x="${x-2.5}" y="${f(a)}" width="5" height="${f(b-a)}" rx="2" fill="#1d1d1f" stroke="#fff" stroke-width="1"/>`;
+    });
+    post[g]+=`<text x="${lx}" y="${ly}" font-size="9.5" font-weight="700" fill="#6b5400" paint-order="stroke" stroke="#fff" stroke-width="3">${label}</text>`;
+  };
+  // ---- A: display ribbon (up, sideways on tight lanes, drop)
+  const jogN=new Set([22,24,26]);
+  const dw=W.filter(w=>w.grp==='A').map(w=>({w,dx:w.to[0]+(jogN.has(w.n)?6:0)})).sort((a,b)=>b.dx-a.dx);
+  const itemsA=[];
+  dw.forEach(({w,dx},i)=>{
+    const lane=64+i*3.4,s=w.from,t=w.to;
+    const pts=[s,[s[0],lane],[dx,lane],[dx,t[1]]];
+    if(jogN.has(w.n))pts.push(t);else pts[3]=t;
+    put(w.n,pts,'A',lane);itemsA.push({n:w.n,sx:s[0],dx,lane});
+  });
+  ribbon('A',itemsA,'RIBBON A – display (13 wires)',120,52,[330,530,730,930]);
+  // ---- loose: feeds + mic power
+  put(28,[byn[28].from,[byn[28].from[0],262],[byn[28].to[0],262],byn[28].to],'L',0);
+  put(29,[byn[29].from,[byn[29].from[0],300],[byn[29].to[0],300],byn[29].to],'L',0);
+  const m=MIC;
+  put(6,[m.VDD,[586,200],[614,200],byn[6].to],'L',0);
+  put(7,[m.GND,[545,227],[545,328],[556,328],byn[7].to],'L',0);
+  put(8,[m.LR,byn[8].to],'L',0);
+  // ---- B: mic data ribbon (down below the board)
+  const itemsB=[];
+  [[9,759,m.SD,[632,227]],[11,762.4,m.SCK,null],[10,765.8,m.WS,null]].forEach(([n,lane,pad,pre_])=>{
+    const t=byn[n].to,pts=[pad];if(pre_)pts.push(pre_);
+    const sx=pre_?pre_[0]:pad[0];
+    pts.push([sx,lane],[t[0],lane],t);put(n,pts,'B',lane);itemsB.push({n,sx,dx:t[0],lane});
+  });
+  ribbon('B',itemsB,'RIBBON B – mic data (3 wires)',640,780,[700,800]);
+  // ---- C: amp ribbon
+  const itemsC=[];
+  [[1,619.6],[2,616.2],[3,612.8],[4,609.4],[5,606]].forEach(([n,lane])=>{
+    const w=byn[n];put(n,[w.from,[w.from[0],lane],[w.to[0],lane],w.to],'C',lane);itemsC.push({n,sx:w.from[0],dx:w.to[0],lane});
+  });
+  ribbon('C',itemsC,'RIBBON C – amp (5 wires)',770,596,[790,850,945]);
+  ['A','B','C','F'].forEach(g=>e(`<g id="grp${g}">${pre[g]}${out[g]}${post[g]}</g>`));
+}
+function buildGuide(){
+  const rowTxt=t=>addrFix(t.replace(/@(\d+)/,(m,x)=>'– hole beside column {C'+nearCol(+x)+'}'));
+  const defs=[
+    ['A','Ribbon A – display (13 wires)','Source end: the display header, row A, columns 1–14. Far end: 3 wires into the rails, 10 wires into the ESP top holes (row F/G).'],
+    ['B','Ribbon B – mic data (3 wires)','Source end: the mic pads SD, WS, SCK. Far end: ESP bottom holes in row O. Runs under the board.'],
+    ['C','Ribbon C – amp (5 wires)','Source end: amp pins LRC, BCLK, DIN, GND, VIN in row T. Far end: ESP bottom holes in row O.'],
+    ['L','Loose wires (do not tie)','Short single wires: mic power and the two ESP feeds into the rails.']];
+  let h='';
+  defs.forEach(([k,title,desc])=>{
+    const list=GINFO[k].slice();if(k!=='L')list.sort((a,b)=>a.lane-b.lane);else list.sort((a,b)=>a.n-b.n);
+    const need=list.map(i=>Math.ceil(i.len*CMPX+3));const mx=Math.max(...need);
+    const size=mx<=20?'20 cm':mx<=30?'30 cm':'over 30 cm – use a longer cable';
+    h+=`<div class="gt"><h3>${title}</h3><div class="sub">${desc}</div><table><tr><th>${k==='L'?'':'Stack position'}</th><th>Wire</th><th>Colour</th><th>From</th><th>To</th><th>Drawn length</th><th>Cut at least</th></tr>`;
+    list.forEach((i,ix)=>{const w=byn[i.n],c=COL[w.col];
+      h+=`<tr><td>${k==='L'?'':ix+1}</td><td><span class="num" style="background:${c};color:${LIGHT.has(c)?'#000':'#fff'}">${i.n}</span></td><td><span class="dot" style="background:${c}"></span>${CNAME[w.col]}</td><td>${addrFix(w.fromTxt)}</td><td>${rowTxt(w.toTxt)}</td><td>${(i.len*CMPX).toFixed(1)} cm</td><td>${need[ix]} cm</td></tr>`;});
+    h+=`</table><div class="sub" style="margin-top:4px">Longest wire here needs about <b>${mx} cm</b> (drawn length + 3 cm slack) → buy Dupont M-M <b>${size}</b>.${k==='A'?' Wires get shorter as the stack goes down: the top of the stack is the longest.':''}</div></div>`;
+  });
+  h+=`<p class="sub">Lengths are measured along the drawn route at 2.54 mm per hole. Real jumpers can take a more direct path over the board, so these are safe upper estimates.</p>`;
+  document.getElementById('guide').innerHTML=h;
+}
+
+/* ---------- table ---------- */
+function drawTable(){
+  const names={A:'Display → ESP / rails',B:'Mic → ESP / rails, and pot (wires 12–14, not drawn: pot position not decided yet)',C:'Amp → ESP',F:'Rail feeds (ESP → rails)'};
+  const order=['C','B','A','F'];
+  let h='<tr><th>#</th><th>From</th><th>To (address)</th><th>Colour</th></tr>';
+  order.forEach(g=>{
+    h+=`<tr class="grp"><td colspan="4">${names[g]}</td></tr>`;
+    W.filter(w=>w.grp===g).forEach(w=>{
+      h+=`<tr class="w" data-n="${w.n}"><td><span class="num" style="background:${COL[w.col]};color:${LIGHT.has(COL[w.col])?'#000':'#fff'}">${w.n}</span></td><td>${addrFix(w.fromTxt)}</td><td>${addrFix(w.toTxt.replace(/@(\d+)/,(m,x)=>'– hole beside column {C'+nearCol(+x)+'}'))}</td><td><span class="dot" style="background:${COL[w.col]}"></span>${CNAME[w.col]}</td></tr>`;
+    });
+  });
+  h+=`<tr class="grp"><td colspan="4">Left empty on purpose</td></tr><tr><td></td><td>Display T_IRQ</td><td>nothing</td><td></td></tr><tr><td></td><td>Amp GAIN, SD</td><td>nothing (if no sound later: SD → 3V3 rail)</td><td></td></tr><tr><td></td><td>Amp speaker screw terminal</td><td>speaker wires, neither one to GND</td><td></td></tr>`;
+  document.getElementById('tbl').innerHTML=h;
+  document.querySelectorAll('#tbl tr.w').forEach(tr=>{
+    tr.addEventListener('click',()=>hl(tr.dataset.n,true));
+  });
+}
+function hl(n,toggle){
+  const svgs=[...document.querySelectorAll('svg.board')];
+  const rows=document.querySelectorAll('#tbl tr.w');
+  const was=document.body.dataset.hl===String(n);
+  svgs.forEach(sv=>sv.querySelectorAll('.wire.hot').forEach(x=>x.classList.remove('hot')));
+  rows.forEach(r=>r.classList.remove('on'));
+  if(was&&toggle){svgs.forEach(sv=>sv.classList.remove('dim'));document.body.dataset.hl='';return}
+  document.body.dataset.hl=n;
+  svgs.forEach(sv=>{sv.classList.add('dim');sv.querySelectorAll(`.wire[data-n="${n}"]`).forEach(x=>x.classList.add('hot'))});
+  rows.forEach(r=>{if(r.dataset.n==String(n))r.classList.add('on')});
+}
+
+/* ---------- main ---------- */
+function render(){
+  const keep=document.body.dataset.hl;
+  svgS='';
+  drawBoard(); drawDisplay(); drawESP(); drawAmp(); drawMic(); drawWires();
+  document.getElementById('svg').innerHTML=svgS;
+  svgS='';
+  drawBoard(); drawDisplay(); drawESP(); drawAmp(); drawMic(); drawWiresG();
+  document.getElementById('svg2').innerHTML=svgS.replace(/ id="/g,' id="g2-');
+  applyToggles();
+  drawTable(); buildGuide();
+  document.body.dataset.hl='';
+  if(keep)hl(keep,false);
+  document.querySelectorAll('svg.board .wire').forEach(w=>w.addEventListener('click',()=>hl(w.dataset.n,true)));
+}
+function applyToggles(){
+  const sv=id=>document.getElementById(id).checked;
+  [['gA','grpA'],['gB','grpB'],['gC','grpC'],['gF','grpF']].forEach(([c,g])=>['','g2-'].forEach(p=>{const el=document.getElementById(p+g);if(el)el.style.display=sv(c)?'':'none'}));
+  document.querySelectorAll('svg.board .bdg').forEach(x=>x.style.display=sv('bdg')?'':'none');
+  document.querySelectorAll('svg.board .cn').forEach(x=>x.style.display=sv('cn')?'':'none');
+}
+['gA','gB','gC','gF','bdg','cn'].forEach(id=>document.getElementById(id).addEventListener('change',applyToggles));
+document.getElementById('off').addEventListener('input',render);
+render();
+</script>
+</body>
+</html>
