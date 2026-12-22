@@ -1,13 +1,32 @@
 # Rafiq
 
-A voice assistant for Arabic (Egyptian) and English. An ESP32 device with a mic, speaker and screen
-talks to a server on your PC, which does speech-to-text, the LLM reply and text-to-speech.
+A voice assistant on an ESP32 with a mic, speaker and screen. It can run in two ways:
 
 ```
-ESP32  ->  HTTPS tunnel  ->  PC bridge: /transcribe -> /chat -> /tts  ->  ESP32 speaker
+Live (English):      ESP32  <->  Gemini Live                    no PC needed
+Server (ar and en):  ESP32  ->  tunnel  ->  PC bridge  ->  ESP32
 ```
 
-## Quick start (Windows)
+| | Live | Server |
+|---|---|---|
+| Sketch | `esp32/rafiq_live` (one-file copy: `esp32/rafiq_send`) | `esp32/rafiq_voice_bridge`, `esp32/rafiq_landscape` |
+| Needs | A free Gemini API key | Your PC running the bridge |
+| Wait for a reply, measured on a PC | about 0.65 s | 4.4 - 5.8 s |
+| Tested on the chip | Not yet | - |
+
+## Live mode
+
+Try it on your PC (put `GEMINI_API_KEY` in `bridge/.env`; hold Space to talk):
+
+```powershell
+.venv\Scripts\python.exe bridge\rafiq_sim.py
+```
+
+To flash it, follow the notes at the top of `esp32/rafiq_send/rafiq_send.ino`. `python esp32/rafiq_live/build.py`
+compiles the sketch with tools installed in `.arduino/`. The key stays on the chip, and on the free tier Google
+may use the audio to improve its products.
+
+## Server mode: quick start (Windows)
 
 1. Set up once:
    ```powershell
@@ -38,11 +57,11 @@ Talk through your PC's mic and speaker. Enter records, Enter stops, `q` quits.
 
 | Path | What |
 |---|---|
-| `bridge/` | Server, launchers, test tools |
-| `esp32/` | Device sketch |
+| `bridge/` | Server, launchers, test tools, the Live simulator |
+| `esp32/` | Device sketches |
 | `docs/` | Documentation |
 | `3d/` | The printed TV body: scripts, STL files, pictures, hand wiring |
-| `archive/` | Older bodies and boards, and the dropped TV circuit board |
+| `archive/` | Older bodies and boards, the dropped TV circuit board, voice experiments |
 | `setup.ps1`, `run.bat`, `run_ngrok.bat`, `Makefile` | Setup and start |
 
 ## Docs
