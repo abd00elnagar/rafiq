@@ -6,7 +6,7 @@ Send `X-API-Key: <BRIDGE_API_KEY>` on every request. POSTs must send `Content-Le
 |---|---|---|
 | `GET /health` | none | `{"status":"ok"}`; with a key also models, device and LLM |
 | `GET /test` | none | Browser test page (the key is typed into the page) |
-| `POST /transcribe` | multipart: `audio` (wav, webm, ogg, mp3, m4a), `model` = `whisper` or `whisper-turbo`, `language` = `ar`, `en`, `auto` | `{"model","text","language","audio_seconds","latency_ms"}` |
+| `POST /transcribe` | multipart: `audio` (wav, webm, ogg, mp3, m4a), `model` = `whisper` or `whisper-turbo`, `language` = `ar`, `en`, `auto` | `{"model","text","language","engine","audio_seconds","latency_ms"}` (`engine`: `cloudflare` or `local`) |
 | `POST /chat` | JSON: `{"text":"...","lang":"ar"}` or `{"messages":[...],"lang":"en"}` (max 30, `user` and `assistant` only) | `{"model","text","latency_ms"}` |
 | `POST /tts` | JSON: `{"text":"...","lang":"ar","voice":null,"format":"mp3"}` (up to 1500 characters) | audio |
 

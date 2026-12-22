@@ -13,15 +13,16 @@ dials OUT, so no inbound port is opened on this PC. Auth, size limits and rate l
 middleware BEFORE any request body is read.
 """
 import asyncio
+import base64
 import hashlib
 import hmac
+import io
 import logging
 import os
 import shutil
 import subprocess
-import sys
-import tempfile
 import time
+import wave
 from collections import defaultdict, deque
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -44,10 +45,17 @@ API_KEY = os.getenv("BRIDGE_API_KEY", "").strip()
 ALLOWED_ORIGINS = [o.strip() for o in os.getenv(
     "ALLOWED_ORIGINS", "http://localhost:3000,http://localhost:5173").split(",") if o.strip()]
 WHISPER_MODEL = os.getenv("WHISPER_MODEL", "small").strip()
+# fewer threads than cores: other programs on this PC then slow transcription down much less
+WHISPER_THREADS = int(os.getenv("WHISPER_THREADS", "4"))
 PRELOAD = [m.strip() for m in os.getenv("PRELOAD_MODELS", "whisper").split(",") if m.strip()]
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY", "").strip()
 OPENROUTER_BASE_URL = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
 BRIDGE_LLM_MODEL = os.getenv("BRIDGE_LLM_MODEL", "google/gemini-3.6-flash").strip()
+# Optional online speech recognition (Cloudflare Workers AI free daily allowance). Both set = used for "whisper".
+CF_ACCOUNT = os.getenv("CLOUDFLARE_ACCOUNT_ID", "").strip()
+CF_TOKEN = os.getenv("CLOUDFLARE_API_TOKEN", "").strip()
+CF_STT_MODEL = "@cf/openai/whisper-large-v3-turbo"
+CF_TIMEOUT_S = float(os.getenv("CF_TIMEOUT_S", "8"))     # slower than this -> local Whisper
 
 # ---- limits ----
 MAX_UPLOAD_MB = int(os.getenv("MAX_UPLOAD_MB", "10"))
@@ -129,7 +137,7 @@ def load_whisper(name: str):
     print(f"[bridge] loading {name} ({size}) on {state['device']}/{state['compute']} ...")
     t = time.time()
     m = WhisperModel(size, device=state["device"], compute_type=state["compute"],
-                     cpu_threads=os.cpu_count() or 4)
+                     cpu_threads=WHISPER_THREADS)
     print(f"[bridge] {name} ready in {time.time() - t:.1f}s")
     return m
 
@@ -154,8 +162,14 @@ async def lifespan(app: FastAPI):
             print(f"[bridge] FAILED to load {name}: {e}")
     if TTS_PROVIDER == "namaa":   # load the Egyptian voice in the background so the first reply isn't slow
         state["warmup"] = asyncio.create_task(_namaa_warmup())
+    if PIPER_VOICE.exists():      # load the English voice once, in the background
+        state["piper_warmup"] = asyncio.create_task(_piper_warmup())
+    print(f"[bridge] speech recognition: {'Cloudflare ' + CF_STT_MODEL + ' (local fallback)' if CF_ACCOUNT and CF_TOKEN else 'local Whisper'}")
     yield
     state["models"].clear()
+    if _cf["client"] is not None:
+        await _cf["client"].aclose()
+        _cf["client"] = None
 
 
 # No /docs, /redoc or /openapi.json: don't hand scanners a map of the API.
@@ -227,15 +241,45 @@ def decode_to_pcm16k(data: bytes) -> np.ndarray:
     return np.frombuffer(r.stdout, dtype=np.int16).astype(np.float32) / 32768.0
 
 
-def run_whisper(model, audio: np.ndarray, language: str) -> tuple[str, str]:
+def clean_audio(audio: np.ndarray) -> np.ndarray:
     audio = audio - float(np.median(audio))               # remove DC offset (cheap mics)
     ref = float(np.percentile(np.abs(audio), 99.5)) if audio.size else 0.0   # robust "peak": ignores single pops
     if ref > 0.003:                                       # boost quiet recordings, never amplify pure silence
         audio = np.clip(audio * (0.6 / ref), -1.0, 1.0)
+    return audio
+
+
+_cf = {"client": None}              # kept open so each request skips the TLS setup
+
+
+async def cloudflare_stt(audio: np.ndarray, language: str) -> tuple[str, str]:
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
+        w.writeframes((clean_audio(audio) * 32767).astype(np.int16).tobytes())
+    body = {"audio": base64.b64encode(buf.getvalue()).decode(), "vad_filter": True,
+            "condition_on_previous_text": False}
+    if language != "auto":
+        body["language"] = language
+        body["initial_prompt"] = EG_PROMPT if language == "ar" else EN_PROMPT
+    if _cf["client"] is None:
+        _cf["client"] = httpx.AsyncClient(timeout=CF_TIMEOUT_S)
+    r = await _cf["client"].post(
+        f"https://api.cloudflare.com/client/v4/accounts/{CF_ACCOUNT}/ai/run/{CF_STT_MODEL}",
+        json=body, headers={"Authorization": f"Bearer {CF_TOKEN}"})
+    if r.status_code != 200:
+        raise RuntimeError(f"HTTP {r.status_code}: {r.text[:200]}")
+    res = r.json()["result"]
+    lang = (res.get("transcription_info") or {}).get("language") or language
+    return res["text"].strip(), lang
+
+
+def run_whisper(model, audio: np.ndarray, language: str) -> tuple[str, str]:
+    audio = clean_audio(audio)
     lang = None if language == "auto" else language
     prompt = EG_PROMPT if lang == "ar" else EN_PROMPT if lang == "en" else None
     segments, info = model.transcribe(
-        audio, language=lang, beam_size=5, temperature=(0.0, 0.2),
+        audio, language=lang, beam_size=1, temperature=(0.0, 0.2),
         vad_filter=True, vad_parameters=dict(min_silence_duration_ms=400, speech_pad_ms=250),
         initial_prompt=prompt, condition_on_previous_text=False,
         no_speech_threshold=0.6, compression_ratio_threshold=2.4)
@@ -261,6 +305,7 @@ def health(request: Request):
         "compute_type": state["compute"],
         "gpu_active": state["device"] == "cuda",
         "llm_model": BRIDGE_LLM_MODEL,
+        "stt_engine": "cloudflare" if CF_ACCOUNT and CF_TOKEN else "local",
         "llm_configured": bool(OPENROUTER_API_KEY),
     }
 
@@ -288,6 +333,15 @@ async def transcribe(audio: UploadFile = File(...), model: str = Form("whisper")
             (d / f"last_{int(time.time())}.pcm").write_bytes((pcm * 32768).astype(np.int16).tobytes())
             for old_f in sorted(d.glob("last_*.pcm"))[:-5]:
                 old_f.unlink(missing_ok=True)
+    if model == "whisper" and CF_ACCOUNT and CF_TOKEN and pcm.size:
+        try:
+            text, lang = await cloudflare_stt(pcm, language)
+            ms = round((time.perf_counter() - t0) * 1000)
+            print(f"[bridge] STT Cloudflare ok in {ms} ms")
+            return {"model": model, "text": text, "language": lang, "engine": "cloudflare",
+                    "audio_seconds": round(len(pcm) / 16000, 2), "latency_ms": ms}
+        except Exception as e:
+            print(f"[bridge] STT Cloudflare failed ({type(e).__name__}: {str(e)[:200]}), using local Whisper")
     async with _infer_lock:
         if model not in state["models"]:  # lazy-load on first use (memory-safe toggle)
             try:
@@ -296,7 +350,7 @@ async def transcribe(audio: UploadFile = File(...), model: str = Form("whisper")
                 log.error("model %s failed to load: %s", model, e)
                 raise HTTPException(503, f"model '{model}' failed to load")
         text, lang = await asyncio.to_thread(run_whisper, state["models"][model], pcm, language)
-    return {"model": model, "text": text, "language": lang,
+    return {"model": model, "text": text, "language": lang, "engine": "local",
             "audio_seconds": round(len(pcm) / 16000, 2),
             "latency_ms": round((time.perf_counter() - t0) * 1000)}
 
@@ -381,6 +435,35 @@ async def _namaa_warmup():
         print(f"[bridge] NAMAA warm-up failed ({type(e).__name__}: {str(e)[:100]}); Edge fallback stays available")
 
 
+_piper = {"voice": None}
+_piper_lock = asyncio.Lock()          # one load / synthesis at a time
+
+
+def _piper_load():
+    """Blocking. Loading takes seconds (much more on a busy PC), so the voice is kept in memory."""
+    if _piper["voice"] is None:
+        from piper import PiperVoice
+        _piper["voice"] = PiperVoice.load(str(PIPER_VOICE))
+    return _piper["voice"]
+
+
+def _piper_wav(text: str) -> bytes:
+    """Blocking: speak text with the local Piper voice and return a wav file."""
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        _piper_load().synthesize_wav(text, w)
+    return buf.getvalue()
+
+
+async def _piper_warmup():
+    try:
+        async with _piper_lock:
+            await asyncio.to_thread(_piper_load)
+        print("[bridge] Piper voice ready")
+    except Exception as e:
+        print(f"[bridge] Piper warm-up failed ({type(e).__name__}: {str(e)[:100]}); Edge fallback stays available")
+
+
 @app.post("/tts")
 async def tts(body: TTSIn):
     import edge_tts
@@ -396,21 +479,17 @@ async def tts(body: TTSIn):
                 fargs, fmime, frate = ["-ar", "16000", "-ac", "1", "-f", "s16le"], "application/octet-stream", "16000"
             else:
                 fargs, fmime, frate = ["-ar", "24000", "-ac", "1", "-f", "mp3"], "audio/mpeg", "24000"
-            wav = Path(tempfile.gettempdir()) / f"piper_{os.getpid()}_{time.time_ns()}.wav"
-            p = await asyncio.to_thread(
-                subprocess.run, [sys.executable, "-m", "piper", "-m", str(PIPER_VOICE), "-f", str(wav)],
-                input=body.text.encode("utf-8"), capture_output=True, timeout=60)
-            if p.returncode == 0 and wav.exists():
-                r = await asyncio.to_thread(
-                    subprocess.run, ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", str(wav), *fargs, "pipe:1"],
-                    capture_output=True, timeout=60)
-                wav.unlink(missing_ok=True)
-                if r.returncode == 0 and r.stdout:
-                    ms = round((time.perf_counter() - t0) * 1000)
-                    print(f"[bridge] TTS Piper (local) ok in {ms} ms ({len(r.stdout)} bytes)")
-                    return Response(r.stdout, media_type=fmime,
-                                    headers={"X-Latency-Ms": str(ms), "X-Sample-Rate": frate, "X-TTS-Provider": "piper"})
-            print("[bridge] TTS Piper failed:", p.stderr.decode("utf-8", "replace")[-200:], "- using Edge")
+            async with _piper_lock:
+                wav = await asyncio.to_thread(_piper_wav, body.text)
+            r = await asyncio.to_thread(
+                subprocess.run, ["ffmpeg", "-nostdin", "-loglevel", "error", "-i", "pipe:0", *fargs, "pipe:1"],
+                input=wav, capture_output=True, timeout=60)
+            if r.returncode == 0 and r.stdout:
+                ms = round((time.perf_counter() - t0) * 1000)
+                print(f"[bridge] TTS Piper (local) ok in {ms} ms ({len(r.stdout)} bytes)")
+                return Response(r.stdout, media_type=fmime,
+                                headers={"X-Latency-Ms": str(ms), "X-Sample-Rate": frate, "X-TTS-Provider": "piper"})
+            print("[bridge] TTS Piper: audio conversion failed, using Edge")
         except Exception as e:
             print(f"[bridge] TTS Piper failed ({type(e).__name__}: {str(e)[:120]}), using Edge")
 

@@ -6,7 +6,7 @@
 
 | Step | Engine | Where it runs | Fallback |
 |---|---|---|---|
-| Speech to text | faster-whisper (`small` by default) | Your PC (CUDA if present, else CPU) | none |
+| Speech to text | Cloudflare `whisper-large-v3-turbo` when its two keys are set, else faster-whisper (`small`) | Online, or your PC (CUDA if present, else CPU) | local faster-whisper |
 | Reply | OpenRouter, `google/gemini-3.6-flash` by default | Online | none |
 | Arabic speech | NAMAA Egyptian voice (Hugging Face Space) | Online | Edge TTS |
 | English speech | Piper `en_US-lessac-medium` | Your PC | Edge TTS |
@@ -17,7 +17,7 @@ Repeated Arabic sentences are served from an in-memory cache.
 
 ## Privacy
 
-Speech recognition is local. Reply text goes to OpenRouter, and speech text goes to Hugging Face or
+Speech recognition is local unless the Cloudflare keys are set; then recordings are sent to Cloudflare. Reply text goes to OpenRouter, and speech text goes to Hugging Face or
 Microsoft unless Piper handles it. Recordings are not saved unless `DEBUG_SAVE_AUDIO=1`
 (then the last 5 are kept in `bridge/debug/`).
 

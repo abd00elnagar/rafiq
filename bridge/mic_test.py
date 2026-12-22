@@ -151,8 +151,9 @@ def main():
             print(f"  STT failed: HTTP {r.status_code} {r.text[:200]}")
             if a.file: break
             continue
-        heard = r.json()["text"]
-        print(f"  YOU (heard): {heard!r}   [{(time.perf_counter() - t0) * 1000:.0f} ms]")
+        j = r.json()
+        heard = j["text"]
+        print(f"  YOU (heard): {heard!r}   [{(time.perf_counter() - t0) * 1000:.0f} ms, {j.get('engine', 'local')} STT]")
         if not heard:
             print("  nothing recognised (silence or too noisy)")
             if a.file: break
