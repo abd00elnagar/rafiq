@@ -1,0 +1,5 @@
+# Wokwi (VS Code extension or wokwi-cli). Build first: python build.py --sim
+[wokwi]
+version = 1
+firmware = "build/rafiq_live.ino.merged.bin"
+elf = "build/rafiq_live.ino.elf"
